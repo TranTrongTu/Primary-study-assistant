@@ -1,0 +1,626 @@
+[
+ {
+  "id": "H01",
+  "lesson": "tv_lop1_doc_hieu",
+  "grade": 1,
+  "question": "Bà ngoại của Na tên là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H02",
+  "lesson": "tv_lop1_doc_hieu",
+  "grade": 1,
+  "question": "Cái giếng ở góc sân nhà bà sâu mấy mét?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H03",
+  "lesson": "tv_lop1_doc_hieu",
+  "grade": 1,
+  "question": "Na về thành phố bằng xe gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H04",
+  "lesson": "tv_lop1_doc_hieu",
+  "grade": 1,
+  "question": "Cu Đỏ nặng bao nhiêu ki-lô-gam?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H05",
+  "lesson": "tv_lop1_doc_hieu",
+  "grade": 1,
+  "question": "Cu Đỏ có mấy chiếc lông đuôi xanh biếc?",
+  "answerable": true,
+  "reference": "ba"
+ },
+ {
+  "id": "H06",
+  "lesson": "tv_lop1_doc_hieu",
+  "grade": 1,
+  "question": "Hàng rào nhà bà làm bằng gì?",
+  "answerable": true,
+  "reference": "tre"
+ },
+ {
+  "id": "H07",
+  "lesson": "tv_lop1_doc_hieu",
+  "grade": 1,
+  "question": "Gà mái Mơ ấp trứng ở đâu?",
+  "answerable": true,
+  "reference": "ổ rơm sau bụi chuối"
+ },
+ {
+  "id": "H08",
+  "lesson": "tv_lop1_doc_hieu",
+  "grade": 1,
+  "question": "Chiều hôm trời mưa, bà nấu món gì cho Na?",
+  "answerable": true,
+  "reference": "chè đậu xanh"
+ },
+ {
+  "id": "H09",
+  "lesson": "tv_lop2_doc_hieu",
+  "grade": 2,
+  "question": "Mẹ của Quân làm nghề gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H10",
+  "lesson": "tv_lop2_doc_hieu",
+  "grade": 2,
+  "question": "Bà Sáu bán một mớ rau muống giá bao nhiêu?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H11",
+  "lesson": "tv_lop2_doc_hieu",
+  "grade": 2,
+  "question": "Sinh nhật của Tâm vào ngày nào?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H12",
+  "lesson": "tv_lop2_doc_hieu",
+  "grade": 2,
+  "question": "Tấm thiệp Quân vẽ rộng bao nhiêu xăng-ti-mét?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H13",
+  "lesson": "tv_lop2_doc_hieu",
+  "grade": 2,
+  "question": "Tâm ngồi ở bàn thứ mấy?",
+  "answerable": true,
+  "reference": "bàn thứ ba"
+ },
+ {
+  "id": "H14",
+  "lesson": "tv_lop2_doc_hieu",
+  "grade": 2,
+  "question": "Nhà Quân ở xóm nào?",
+  "answerable": true,
+  "reference": "xóm Cầu Ngói"
+ },
+ {
+  "id": "H15",
+  "lesson": "tv_lop2_doc_hieu",
+  "grade": 2,
+  "question": "Mẹ Quân mời Tâm uống gì?",
+  "answerable": true,
+  "reference": "nước gừng ấm"
+ },
+ {
+  "id": "H16",
+  "lesson": "tv_lop2_doc_hieu",
+  "grade": 2,
+  "question": "Bà Sáu tặng hai bạn quả gì?",
+  "answerable": true,
+  "reference": "ổi"
+ },
+ {
+  "id": "H17",
+  "lesson": "tv_lop3_doc_hieu",
+  "grade": 3,
+  "question": "Ba của Khoa làm nghề gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H18",
+  "lesson": "tv_lop3_doc_hieu",
+  "grade": 3,
+  "question": "Ông Bảy mua mỗi chiếc thùng xốp giá bao nhiêu tiền?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H19",
+  "lesson": "tv_lop3_doc_hieu",
+  "grade": 3,
+  "question": "Bác bảo vệ trường tên là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H20",
+  "lesson": "tv_lop3_doc_hieu",
+  "grade": 3,
+  "question": "Ông Bảy năm nay bao nhiêu tuổi?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H21",
+  "lesson": "tv_lop3_doc_hieu",
+  "grade": 3,
+  "question": "Nhà Khoa ở thành phố nào?",
+  "answerable": true,
+  "reference": "Đà Nẵng"
+ },
+ {
+  "id": "H22",
+  "lesson": "tv_lop3_doc_hieu",
+  "grade": 3,
+  "question": "Khoa gieo hạt cải xanh vào mấy thùng?",
+  "answerable": true,
+  "reference": "sáu"
+ },
+ {
+  "id": "H23",
+  "lesson": "tv_lop3_doc_hieu",
+  "grade": 3,
+  "question": "Sau mấy ngày thì mầm cải nhú lên?",
+  "answerable": true,
+  "reference": "tám"
+ },
+ {
+  "id": "H24",
+  "lesson": "tv_lop3_doc_hieu",
+  "grade": 3,
+  "question": "Mỗi tối Khoa bắt được khoảng bao nhiêu con sâu?",
+  "answerable": true,
+  "reference": "hai mươi"
+ },
+ {
+  "id": "H25",
+  "lesson": "tv_lop4_doc_hieu",
+  "grade": 4,
+  "question": "Bà nội của Vy tên là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H26",
+  "lesson": "tv_lop4_doc_hieu",
+  "grade": 4,
+  "question": "Giỏ cá bác Tư mang đến có mấy con?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H27",
+  "lesson": "tv_lop4_doc_hieu",
+  "grade": 4,
+  "question": "Tết năm đó ba mẹ Vy về nhà ngày nào?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H28",
+  "lesson": "tv_lop4_doc_hieu",
+  "grade": 4,
+  "question": "Cô giáo chủ nhiệm lớp 4C tên là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H29",
+  "lesson": "tv_lop4_doc_hieu",
+  "grade": 4,
+  "question": "Làng chài của Vy ở bên sông nào?",
+  "answerable": true,
+  "reference": "sông Thu Bồn"
+ },
+ {
+  "id": "H30",
+  "lesson": "tv_lop4_doc_hieu",
+  "grade": 4,
+  "question": "Chiếc thuyền cuối cùng trong mười chiếc có màu gì?",
+  "answerable": true,
+  "reference": "xanh ngọc"
+ },
+ {
+  "id": "H31",
+  "lesson": "tv_lop4_doc_hieu",
+  "grade": 4,
+  "question": "Bác Tư làm nghề gì?",
+  "answerable": true,
+  "reference": "chèo đò"
+ },
+ {
+  "id": "H32",
+  "lesson": "tv_lop4_doc_hieu",
+  "grade": 4,
+  "question": "Thuyền của Vy trôi qua mấy bến đò trước khi chìm?",
+  "answerable": true,
+  "reference": "ba"
+ },
+ {
+  "id": "H33",
+  "lesson": "tv_lop5_doc_hieu",
+  "grade": 5,
+  "question": "Bác thợ xây Lâm bao nhiêu tuổi?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H34",
+  "lesson": "tv_lop5_doc_hieu",
+  "grade": 5,
+  "question": "Ngôi đình cổ ở thôn Đồng Xanh được xây năm nào?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H35",
+  "lesson": "tv_lop5_doc_hieu",
+  "grade": 5,
+  "question": "Mỗi lần em Diệp được mượn tối đa mấy quyển sách?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H36",
+  "lesson": "tv_lop5_doc_hieu",
+  "grade": 5,
+  "question": "Cuốn truyện về loài hải âu tên là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H37",
+  "lesson": "tv_lop5_doc_hieu",
+  "grade": 5,
+  "question": "Thư viện ban đầu có bao nhiêu quyển sách?",
+  "answerable": true,
+  "reference": "210"
+ },
+ {
+  "id": "H38",
+  "lesson": "tv_lop5_doc_hieu",
+  "grade": 5,
+  "question": "Thư viện ở tỉnh nào?",
+  "answerable": true,
+  "reference": "Quảng Ngãi"
+ },
+ {
+  "id": "H39",
+  "lesson": "tv_lop5_doc_hieu",
+  "grade": 5,
+  "question": "Cơn bão làm hỏng khoảng bao nhiêu quyển sách?",
+  "answerable": true,
+  "reference": "gần bốn mươi"
+ },
+ {
+  "id": "H40",
+  "lesson": "tv_lop5_doc_hieu",
+  "grade": 5,
+  "question": "Bác Lâm tặng thư viện mấy giá sách gỗ?",
+  "answerable": true,
+  "reference": "hai"
+ },
+ {
+  "id": "H41",
+  "lesson": "tv_lop1_ly_thuyet",
+  "grade": 1,
+  "question": "Chữ ghép ngh dùng khi nào?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H42",
+  "lesson": "tv_lop1_ly_thuyet",
+  "grade": 1,
+  "question": "Dấu phẩy dùng để làm gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H43",
+  "lesson": "tv_lop1_ly_thuyet",
+  "grade": 1,
+  "question": "Nguyên âm đôi là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H44",
+  "lesson": "tv_lop1_ly_thuyet",
+  "grade": 1,
+  "question": "Tiếng \"bàn\" có vần gì?",
+  "answerable": true,
+  "reference": "an"
+ },
+ {
+  "id": "H45",
+  "lesson": "tv_lop1_ly_thuyet",
+  "grade": 1,
+  "question": "Thanh nào không có dấu?",
+  "answerable": true,
+  "reference": "thanh ngang"
+ },
+ {
+  "id": "H46",
+  "lesson": "tv_lop2_ly_thuyet",
+  "grade": 2,
+  "question": "Dấu hai chấm dùng khi nào?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H47",
+  "lesson": "tv_lop2_ly_thuyet",
+  "grade": 2,
+  "question": "Từ láy là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H48",
+  "lesson": "tv_lop2_ly_thuyet",
+  "grade": 2,
+  "question": "Từ chỉ đặc điểm trả lời cho câu hỏi nào?",
+  "answerable": true,
+  "reference": "thế nào"
+ },
+ {
+  "id": "H49",
+  "lesson": "tv_lop2_ly_thuyet",
+  "grade": 2,
+  "question": "Dấu chấm hỏi đặt ở đâu?",
+  "answerable": true,
+  "reference": "cuối câu hỏi"
+ },
+ {
+  "id": "H50",
+  "lesson": "tv_lop3_ly_thuyet",
+  "grade": 3,
+  "question": "Trạng ngữ là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H51",
+  "lesson": "tv_lop3_ly_thuyet",
+  "grade": 3,
+  "question": "Đoạn văn diễn dịch khác đoạn văn quy nạp ở chỗ nào?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H52",
+  "lesson": "tv_lop3_ly_thuyet",
+  "grade": 3,
+  "question": "Chi tiết hỗ trợ là gì?",
+  "answerable": true,
+  "reference": "câu làm rõ ý chính"
+ },
+ {
+  "id": "H53",
+  "lesson": "tv_lop3_ly_thuyet",
+  "grade": 3,
+  "question": "Trong câu \"Bạn Lan đang tưới hoa.\", bộ phận thứ nhất là gì?",
+  "answerable": true,
+  "reference": "Bạn Lan"
+ },
+ {
+  "id": "H54",
+  "lesson": "tv_lop4_ly_thuyet",
+  "grade": 4,
+  "question": "Đại từ là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H55",
+  "lesson": "tv_lop4_ly_thuyet",
+  "grade": 4,
+  "question": "Biện pháp điệp ngữ là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H56",
+  "lesson": "tv_lop4_ly_thuyet",
+  "grade": 4,
+  "question": "Có mấy cách nhân hóa thường gặp?",
+  "answerable": true,
+  "reference": "ba"
+ },
+ {
+  "id": "H57",
+  "lesson": "tv_lop4_ly_thuyet",
+  "grade": 4,
+  "question": "Động từ là gì?",
+  "answerable": true,
+  "reference": "từ chỉ hoạt động, trạng thái"
+ },
+ {
+  "id": "H58",
+  "lesson": "tv_lop5_ly_thuyet",
+  "grade": 5,
+  "question": "Từ đồng âm là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H59",
+  "lesson": "tv_lop5_ly_thuyet",
+  "grade": 5,
+  "question": "Cặp quan hệ từ \"không những... mà còn...\" biểu thị quan hệ gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H60",
+  "lesson": "tv_lop5_ly_thuyet",
+  "grade": 5,
+  "question": "Từ trái nghĩa là gì?",
+  "answerable": true,
+  "reference": "nghĩa trái ngược"
+ },
+ {
+  "id": "H61",
+  "lesson": "tv_lop5_ly_thuyet",
+  "grade": 5,
+  "question": "Cặp \"nếu... thì...\" biểu thị quan hệ gì?",
+  "answerable": true,
+  "reference": "điều kiện - kết quả"
+ },
+ {
+  "id": "H62",
+  "lesson": "toan_lop3_nhan_chia",
+  "grade": 3,
+  "question": "Mỗi hộp bút của cô Hạnh giá bao nhiêu tiền?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H63",
+  "lesson": "toan_lop3_nhan_chia",
+  "grade": 3,
+  "question": "Buổi chiều bác Tâm bán được bao nhiêu ki-lô-gam gạo?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H64",
+  "lesson": "toan_lop3_nhan_chia",
+  "grade": 3,
+  "question": "Trong phép nhân, kết quả gọi là gì?",
+  "answerable": true,
+  "reference": "tích"
+ },
+ {
+  "id": "H65",
+  "lesson": "toan_lop3_nhan_chia",
+  "grade": 3,
+  "question": "Tính 23 × 4.",
+  "answerable": true,
+  "reference": "92"
+ },
+ {
+  "id": "H66",
+  "lesson": "toan_lop5_so_thap_phan",
+  "grade": 5,
+  "question": "Muốn tính diện tích hình tròn thì làm thế nào?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H67",
+  "lesson": "toan_lop5_so_thap_phan",
+  "grade": 5,
+  "question": "Bạn Mai cân nặng bao nhiêu ki-lô-gam?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H68",
+  "lesson": "toan_lop5_so_thap_phan",
+  "grade": 5,
+  "question": "Số 0,7 đọc như thế nào?",
+  "answerable": true,
+  "reference": "không phẩy bảy"
+ },
+ {
+  "id": "H69",
+  "lesson": "toan_lop5_so_thap_phan",
+  "grade": 5,
+  "question": "Tính 12,75 + 8,6.",
+  "answerable": true,
+  "reference": "21,35"
+ },
+ {
+  "id": "H70",
+  "lesson": "ta_lop3_gia_dinh_mau_sac",
+  "grade": 3,
+  "question": "Từ \"cousin\" trong tiếng Anh nghĩa là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H71",
+  "lesson": "ta_lop3_gia_dinh_mau_sac",
+  "grade": 3,
+  "question": "Màu tím trong tiếng Anh là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H72",
+  "lesson": "ta_lop3_gia_dinh_mau_sac",
+  "grade": 3,
+  "question": "Từ \"grandmother\" nghĩa là gì?",
+  "answerable": true,
+  "reference": "bà"
+ },
+ {
+  "id": "H73",
+  "lesson": "ta_lop3_gia_dinh_mau_sac",
+  "grade": 3,
+  "question": "Hỏi về màu sắc bằng câu tiếng Anh nào?",
+  "answerable": true,
+  "reference": "What colour is it?"
+ },
+ {
+  "id": "H74",
+  "lesson": "ta_lop5_hoat_dong_hang_ngay",
+  "grade": 5,
+  "question": "Nam ăn tối món gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H75",
+  "lesson": "ta_lop5_hoat_dong_hang_ngay",
+  "grade": 5,
+  "question": "Thì hiện tại tiếp diễn được dùng khi nào?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H76",
+  "lesson": "ta_lop5_hoat_dong_hang_ngay",
+  "grade": 5,
+  "question": "Từ \"weekend\" nghĩa là gì?",
+  "answerable": false,
+  "reference": ""
+ },
+ {
+  "id": "H77",
+  "lesson": "ta_lop5_hoat_dong_hang_ngay",
+  "grade": 5,
+  "question": "6:30 nói bằng tiếng Anh thế nào?",
+  "answerable": true,
+  "reference": "It's half past six"
+ },
+ {
+  "id": "H78",
+  "lesson": "ta_lop5_hoat_dong_hang_ngay",
+  "grade": 5,
+  "question": "Động từ go thêm gì khi chủ ngữ là he?",
+  "answerable": true,
+  "reference": "es (goes)"
+ }
+]
