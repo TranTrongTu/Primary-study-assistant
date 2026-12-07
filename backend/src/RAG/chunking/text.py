@@ -20,6 +20,7 @@ from backend.src.RAG.chunking.base import (
     DocumentExtractor,
     analysis_task_generator,
     check_document_length,
+    gather_or_cancel,
     smart_splitter,
 )
 
@@ -128,7 +129,9 @@ class TextExtractor(DocumentExtractor):
             )
 
             # Calls LLM
-            vectors, document_analysis = await asyncio.gather(embed_task, analysis_task)
+            vectors, document_analysis = await gather_or_cancel(
+                embed_task, analysis_task
+            )
 
             # Saves the vectors
             embedded_chunks = [

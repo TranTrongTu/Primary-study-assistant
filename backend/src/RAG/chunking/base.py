@@ -1,4 +1,6 @@
+import asyncio
 from abc import ABC, abstractmethod
+from collections.abc import Coroutine
 from types import CoroutineType
 from typing import Any
 
@@ -52,6 +54,21 @@ class DocumentExtractor(ABC):
         Extracts and saves chunks.
         """
         pass
+
+
+async def gather_or_cancel(*coroutines: Coroutine[Any, Any, Any]) -> list[Any]:
+    """
+    Like asyncio.gather, but when one fails the others are cancelled instead of
+    running on and spending AI quota for an upload that has already failed.
+    """
+    tasks = [asyncio.create_task(coroutine) for coroutine in coroutines]
+    try:
+        return await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
 
 
 def check_document_length(text: str) -> None:

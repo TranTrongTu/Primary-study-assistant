@@ -4,7 +4,7 @@ from pydantic import EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
-from backend.src.core.security import create_token, verify_password
+from backend.src.core.security import create_token, verify_password_async
 from backend.src.exceptions.core import ExceptionAuthentication_401
 from backend.src.models_schema.auth.auth import Token
 from backend.src.models_schema.user.user import User
@@ -22,10 +22,10 @@ async def authenticate_user(
 
     if user is None:
         # Mimics password check delay
-        verify_password("WRONG PASSWORD", DUMMY_PASSWORD_HASH)
+        await verify_password_async("WRONG PASSWORD", DUMMY_PASSWORD_HASH)
         raise ExceptionAuthentication_401()
 
-    if not verify_password(password, user.hashed_password):
+    if not await verify_password_async(password, user.hashed_password):
         raise ExceptionAuthentication_401()
 
     return user

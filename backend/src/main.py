@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from backend.src.core.body_limit import BodySizeLimit
 from backend.src.core.config import settings
 from backend.src.core.database import migrate_database, dispose
 from backend.src.core.dependencies import SessionDep
@@ -68,6 +69,11 @@ app = FastAPI(
         500: Responses.RESPONSE_500_INTERNAL_SERVER_ERROR,
     },
 )
+
+# ----- Request size ----- #
+
+# Added before CORS, so that CORS wraps it and the browser can read the refusal
+app.add_middleware(BodySizeLimit)
 
 # ----- CORS ----- #
 

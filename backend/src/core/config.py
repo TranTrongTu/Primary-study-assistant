@@ -120,6 +120,10 @@ class Settings(BaseSettings):
     RATE_LIMIT_AI_REQUESTS_PER_DAY: int = 150  # per user
     MAX_UPLOAD_BYTES: int = 10 * 1024 * 1024
     MAX_PDF_PAGES: int = 30
+    # Header in which the proxy in front of the API puts the visitor's address.
+    # Render sits behind Cloudflare, which overwrites whatever a client sends in it.
+    CLIENT_IP_HEADER: str = "cf-connecting-ip"
+    RATE_LIMIT_REGISTRATIONS_PER_IP_PER_HOUR: int = 10
     MAX_DOCUMENT_CHARS: int = 150_000  # extracted text of one file
     EMBED_BATCH_SIZE: int = 50  # texts per embedding request
     MAX_PROMPT_CHARS: int = 2000

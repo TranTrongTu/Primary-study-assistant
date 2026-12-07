@@ -112,22 +112,37 @@ registrations = SlidingWindowLimiter(
 )
 
 
+# And per address, so one visitor cannot take every slot. Generous, because a whole
+# classroom can share one address.
+registrations_per_ip = SlidingWindowLimiter(
+    lambda: settings.RATE_LIMIT_REGISTRATIONS_PER_IP_PER_HOUR, window_seconds=60 * 60
+)
+
+
 @contextmanager
-def registration_slot():
+def registration_slot(ip: str | None):
     """
-    Holds one of the hourly sign-up slots while an account is being created, and gives
-    it back if that fails: otherwise anyone could use up the slots with bad requests.
+    Holds a sign-up slot while an account is being created, and gives it back if that
+    fails: otherwise anyone could use up the slots with bad requests. Without a known
+    address only the limit for everyone applies.
     """
-    wait = registrations.retry_after("all")
-    if wait is not None:
-        raise _too_many(
-            wait, "Too many new accounts right now. Please try again later."
-        )
-    registrations.record("all")
+    slots = [(registrations, "all")]
+    if ip:
+        slots.append((registrations_per_ip, ip))
+
+    for limiter, key in slots:
+        wait = limiter.retry_after(key)
+        if wait is not None:
+            raise _too_many(
+                wait, "Too many new accounts right now. Please try again later."
+            )
+    for limiter, key in slots:
+        limiter.record(key)
     try:
         yield
     except BaseException:
-        registrations.undo("all")
+        for limiter, key in slots:
+            limiter.undo(key)
         raise
 
 
@@ -160,4 +175,10 @@ def limit_ai_requests(user: UserDep) -> None:
 
 AILimit = Depends(limit_ai_requests)
 
-ALL_LIMITERS = (failed_logins, registrations, ai_requests_short, ai_requests_daily)
+ALL_LIMITERS = (
+    failed_logins,
+    registrations,
+    registrations_per_ip,
+    ai_requests_short,
+    ai_requests_daily,
+)
