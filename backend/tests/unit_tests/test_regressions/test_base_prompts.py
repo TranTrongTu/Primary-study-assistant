@@ -46,3 +46,11 @@ def test_every_prompt_still_formats(name):
     rendered = fill(getattr(bp, name))
 
     assert "<value>" in rendered
+
+
+def test_the_answer_prompt_checks_the_material_before_hinting():
+    prompt = bp.ANSWER_GENERATION_BASE_PROMPT
+
+    assert prompt.count(bp.CHECK_MATERIAL_RULES) == 1
+    # The hint rule must not apply to things the material never says
+    assert "When the answer is in the material or can be worked out" in prompt
