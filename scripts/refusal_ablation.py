@@ -44,7 +44,7 @@ def prompt_variants(current: str, rules: str) -> dict[str, str]:
 
 
 def lesson_excerpt(name: str) -> str:
-    """A whole lesson, laid out the way the chat shows a text document to the model."""
+    """A whole lesson, laid out as the chat did when REFUSAL.md was measured."""
     contents = (EVAL_DIR / "corpus" / f"{name}.txt").read_text("utf-8").strip()
     return (
         f"[Excerpt]\nSource:\n- Document name: {name}.txt\n- Type: TEXT\n"

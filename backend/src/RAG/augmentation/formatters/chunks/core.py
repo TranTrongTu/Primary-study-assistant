@@ -35,7 +35,8 @@ def chunks_formatter(chunks: Iterable[DocumentChunk]) -> str:
     Converts document chunks into text (through stitching and formatting).
 
     The excerpts are not numbered: the model repeated the numbers to students, who
-    never see this list ("theo Context 3").
+    never see this list ("theo Context 3"). The file name is left out for the same
+    reason: told not to repeat it, the model still did.
     """
     stitched_contents = chunks_stitcher(chunks)
 

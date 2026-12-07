@@ -12,7 +12,6 @@ class ImageFormatter(ContentFormatter):
     ) -> str:
         return f"""[Excerpt]
 Source:
-- Document name: {head_chunk.document.name}
 - Type: {DocumentType.IMAGE.value}
 Contents:
 {stitched_content}
