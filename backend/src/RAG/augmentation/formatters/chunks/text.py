@@ -10,10 +10,8 @@ class TextFormatter(ContentFormatter):
     def format(
         cls, head_chunk: DocumentChunk, page_end: int, stitched_content: str
     ) -> str:
-        document = head_chunk.document
         return f"""[Excerpt]
 Source:
-- Document name: {document.name}
 - Type: {DocumentType.TEXT.value}
 Contents:
 {stitched_content}

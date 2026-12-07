@@ -1,6 +1,7 @@
 """
 The answer must not expose how the retrieved context is organised. Students saw
-"theo Context 3", the number of an excerpt in a list only the model receives.
+"theo Context 3", the number of an excerpt in a list only the model receives, and file
+names such as "tv_lop3_ly_thuyet.txt".
 """
 
 import re
@@ -18,7 +19,7 @@ from backend.src.RAG.augmentation.prompts_formatting.base_prompts import (
 
 
 @pytest.mark.parametrize("document_type", list(DocumentType))
-def test_excerpts_are_not_numbered(document_type):
+def test_excerpts_carry_no_number_or_file_name(document_type):
     chunk = SimpleNamespace(
         document=SimpleNamespace(name="bai_doc", type=document_type, page_starts_at=1),
         document_page_num=0,
@@ -27,7 +28,7 @@ def test_excerpts_are_not_numbered(document_type):
     formatted = stitched_content_formatter(chunk, 2, "Cu Do gay luc nam gio.")
 
     assert not re.search(r"context\s*\d", formatted, re.IGNORECASE)
-    assert "bai_doc" in formatted
+    assert "bai_doc" not in formatted
     assert "Cu Do gay luc nam gio." in formatted
 
 
