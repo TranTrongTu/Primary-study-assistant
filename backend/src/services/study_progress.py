@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy.dialects.postgresql import insert
@@ -7,6 +7,7 @@ from sqlalchemy.orm import selectinload
 from sqlmodel import Date, and_, cast, col, delete, func, or_, select
 from sqlmodel.sql.expression import Select
 
+from backend.src.core import rate_limit
 from backend.src.core.ai_api import GlobalAPI
 from backend.src.core.concurrency import gather_limited
 from backend.src.core.config import settings
@@ -35,6 +36,8 @@ from backend.src.RAG.augmentation.formatters.purpose_built.study_assessment impo
 )
 
 # ----- CREATE ----- #
+
+MAX_DAYS_PER_REQUEST = 3
 
 
 async def create_study_assessment_prompt(
@@ -133,6 +136,15 @@ async def create_study_assessment(
     today = current_datetime.date()
 
     # Checks check ins without assessment
+    # Placeholders left by a request that died (restart, deploy) would count as done
+    await session.execute(
+        delete(StudyAssessment).where(
+            col(StudyAssessment.user_id) == user.id,
+            col(StudyAssessment.content) == "",
+            col(StudyAssessment.created_at) < current_datetime - timedelta(minutes=10),
+        )
+    )
+
     query_last_check_in = (
         select(CheckIn)
         .outerjoin(
@@ -150,6 +162,8 @@ async def create_study_assessment(
             col(StudyAssessment.id).is_(None),
         )
         .order_by(col(CheckIn.time).desc())
+        # One AI call per day: a long backlog is worked off over several visits
+        .limit(MAX_DAYS_PER_REQUEST)
     )
     check_ins_without_assessment = (
         (await session.execute(query_last_check_in)).scalars().all()
@@ -157,6 +171,9 @@ async def create_study_assessment(
 
     if not check_ins_without_assessment:
         return None
+
+    # Counted only when there is something to generate
+    rate_limit.limit_ai_requests(user)
 
     # Preserves space so race conditions don't happen
     study_assessments_preservation = [
@@ -184,36 +201,51 @@ async def create_study_assessment(
     if not study_assessments_preserved:
         return None
 
-    # Creates prompts
-    final_prompts = [
-        await create_study_assessment_prompt(user, session, assessment.assessment_of)
-        for assessment in study_assessments_preserved
-    ]
+    contents: dict[int, str] = {}
+    errors: list[Exception] = []
 
-    assessment_tasks = [
-        GlobalAPI.generate_study_assessment(final_prompt)
-        for final_prompt in final_prompts
-    ]
+    async def generate(assessment_id: int, final_prompt: str) -> None:
+        try:
+            contents[assessment_id] = await GlobalAPI.generate_study_assessment(
+                final_prompt
+            )
+        except Exception as error:
+            errors.append(error)
 
-    # Creates assessments, rollbacks (deletes the preservations) if error encountered
+    # Keeps every day that succeeded; the others are removed so they are retried.
+    # "finally" also covers a cancelled request.
     try:
-        study_assessment_texts = await gather_limited(
-            settings.MAX_CONCURRENT_LLM_CALLS, *assessment_tasks
-        )
-    except Exception as e:
-        ids = [assessment.id for assessment in study_assessments_preserved]
-        query = delete(StudyAssessment).where(col(StudyAssessment.id).in_(ids))
-        await session.execute(query)
+        final_prompts = [
+            await create_study_assessment_prompt(
+                user, session, assessment.assessment_of
+            )
+            for assessment in study_assessments_preserved
+        ]
         await session.commit()
-        raise e
 
-    for assessment, text in zip(study_assessments_preserved, study_assessment_texts):
-        assessment.content = text
+        await gather_limited(
+            settings.MAX_CONCURRENT_LLM_CALLS,
+            *(
+                generate(assessment.id, final_prompt)  # type: ignore
+                for assessment, final_prompt in zip(
+                    study_assessments_preserved, final_prompts
+                )
+            ),
+        )
+    finally:
+        done = []
+        for assessment in study_assessments_preserved:
+            if assessment.id in contents:
+                assessment.content = contents[assessment.id]  # type: ignore
+                done.append(assessment)
+            else:
+                await session.delete(assessment)
+        await session.commit()
 
-    session.add_all(study_assessments_preserved)
-    await session.commit()
+    if errors and not done:
+        raise errors[0]
 
-    return study_assessments_preserved[0] if study_assessments_preserved else None
+    return max(done, key=lambda a: a.assessment_of) if done else None
 
 
 # ----- READ ----- #

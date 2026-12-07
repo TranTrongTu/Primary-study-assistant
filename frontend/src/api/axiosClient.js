@@ -32,7 +32,9 @@ axiosClient.interceptors.response.use(
   },
   (error) => {
     // TÓM LỖI 401 TẠI ĐÂY
-    if (error.response && error.response.status === 401) {
+    // On these two a 401 means wrong password: the form has to receive it
+    const isPasswordCheck = ['/login', '/user/change-password'].includes(error.config?.url)
+    if (error.response?.status === 401 && !isPasswordCheck) {
       console.error('Còi báo động: Token hết hạn hoặc không hợp lệ!')
 
       // 1. Xóa cái vé cũ rách nát đi

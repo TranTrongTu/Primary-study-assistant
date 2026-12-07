@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import NullPool
+from sqlalchemy import NullPool, make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel, text
 
@@ -19,10 +19,15 @@ if settings.POSTGRES_URL_TEST is None:
         "POSTGRES_URL_TEST is not set. Point it at a separate, disposable database."
     )
 
-if str(settings.POSTGRES_URL_TEST) == str(settings.POSTGRES_URL):
+# Compared by name: one database can be written as several different URLs
+_test_db = make_url(str(settings.POSTGRES_URL_TEST)).database or ""
+if (
+    not _test_db.endswith("_test")
+    or _test_db == make_url(str(settings.POSTGRES_URL)).database
+):
     raise pytest.UsageError(
-        "POSTGRES_URL_TEST points to the same database as POSTGRES_URL. "
-        "Tests drop all tables; use a separate test database."
+        "Tests drop all tables: POSTGRES_URL_TEST must name a database ending in "
+        "'_test' that is not the one in POSTGRES_URL."
     )
 
 engine = create_async_engine(

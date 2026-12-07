@@ -22,7 +22,9 @@ class NoteBase(SQLModel):
 
 
 class NoteInput(NoteBase):
-    pass
+    name: Annotated[str, Field(max_length=200)]
+    description: Annotated[str, Field(max_length=2000)] = ""
+    content: Annotated[str, Field(max_length=100_000)] = ""
 
 
 # ----- OUTPUT ----- #
@@ -38,10 +40,16 @@ class NoteOutput(NoteBase):
 
 class NoteUpdate(SQLModel):
     name: Annotated[
-        str | None, BeforeValidator(beva_forbid_none), Field(min_length=1)
+        str | None,
+        BeforeValidator(beva_forbid_none),
+        Field(min_length=1, max_length=200),
     ] = None
-    description: Annotated[str | None, BeforeValidator(beva_forbid_none)] = None
-    content: Annotated[str | None, BeforeValidator(beva_forbid_none)] = None
+    description: Annotated[
+        str | None, BeforeValidator(beva_forbid_none), Field(max_length=2000)
+    ] = None
+    content: Annotated[
+        str | None, BeforeValidator(beva_forbid_none), Field(max_length=100_000)
+    ] = None
 
 
 # ----- TABLE MODEL ----- #

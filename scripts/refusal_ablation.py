@@ -115,7 +115,17 @@ async def run(max_calls: int, delay: float) -> None:
             await asyncio.sleep(delay)
         done.append((row, name, cache[key]))
 
-    random.Random(1).shuffle(done)
+    # The id depends only on the question and the variant, so labels written after a
+    # partial run still match once the run is finished. Sorting by it mixes variants.
+    labelled = sorted(
+        (
+            hashlib.sha256(f"{row['id']}:{name}".encode()).hexdigest()[:8],
+            row,
+            name,
+            answer,
+        )
+        for row, name, answer in done
+    )
     blind = [
         {
             "n": n,
@@ -124,11 +134,9 @@ async def run(max_calls: int, delay: float) -> None:
             "reference": row["reference_answer"],
             "answer": answer,
         }
-        for n, (row, _, answer) in enumerate(done, start=1)
+        for n, row, _, answer in labelled
     ]
-    key_file = {
-        str(n): [row["id"], name] for n, (row, name, _) in enumerate(done, start=1)
-    }
+    key_file = {n: [row["id"], name] for n, row, name, _ in labelled}
     _save(OUT_DIR / "blind.json", {"model": model, "items": blind})
     _save(OUT_DIR / "key.json", key_file)
     print(f"model {model}: {len(done)}/{len(jobs)} answers, {budget.used} requests")

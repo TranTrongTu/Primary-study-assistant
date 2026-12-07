@@ -15,10 +15,12 @@ def on_test_start(environment, **kwargs):
     try:
         response = requests.post(f"{settings.BACKEND_URL}/dev/wipe-db")
 
-        if response.status_code == 200:
+        if response.status_code == 204:
             print("Database wiped. Tests are starting.")
         else:
+            # No wipe route means this is not a development server: do not load it
             print(f"Failed to wipe database. Status code: {response.status_code}")
+            environment.runner.quit()
     except requests.exceptions.ConnectionError:
         print("Failed to connect to the server.")
         environment.runner.quit()

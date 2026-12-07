@@ -19,6 +19,7 @@ from backend.src.RAG.augmentation.core.specific_augmentations import (
 from backend.src.RAG.chunking.base import (
     DocumentExtractor,
     analysis_task_generator,
+    check_document_length,
     smart_splitter,
 )
 
@@ -78,7 +79,9 @@ class TextExtractor(DocumentExtractor):
             )
 
         if len(contents.strip()) == 0:
-            return
+            raise ExceptionRequestValidation_400("The file is empty.")
+
+        check_document_length(contents)
 
         document.text = contents
 

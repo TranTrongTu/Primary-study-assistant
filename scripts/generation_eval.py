@@ -341,6 +341,13 @@ def _hash(*parts: Any) -> str:
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()
 
 
+def pipeline_source() -> str:
+    """The code between a question and its answer."""
+    src = Path(__file__).resolve().parents[1] / "backend" / "src"
+    files = sorted((src / "RAG").rglob("*.py")) + [src / "services" / "llm_response.py"]
+    return _hash(*(file.read_text("utf-8") for file in files))
+
+
 def _load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text("utf-8")) if path.exists() else {}
 
@@ -523,14 +530,18 @@ async def run(
         settings.DEFAULT_CHUNK_SIZE,
         settings.DEFAULT_CHUNK_OVERLAP,
         settings.DEFAULT_N_CHUNKS_RETRIEVED,
+        settings.DEFAULT_N_CHUNKS_WINDOW,
+        # A change of retrieval or context layout has to produce new answers
+        pipeline_source(),
         ANSWER_GENERATION_BASE_PROMPT,
         PROMPT_REWRITE_BASE_PROMPT,
         corpus,
         # Only when it differs, so the answers cached before this existed stay valid
         *([rewrite_model] if rewrite_model != answer_model else []),
     )
-    answers = _load(ANSWERS_CACHE) if use_cache else {}
-    verdicts = _load(VERDICTS_CACHE) if use_cache else {}
+    # Loaded even with --no-cache, so that saving does not erase earlier entries
+    answers = _load(ANSWERS_CACHE)
+    verdicts = _load(VERDICTS_CACHE)
 
     chunks = chunk_corpus(corpus)
     chunk_vectors = await embed_with_cache(
@@ -558,7 +569,7 @@ async def run(
                     answer_key = _hash(
                         pipeline_version, question.question, question.grade
                     )
-                    if answer_key not in answers:
+                    if not use_cache or answer_key not in answers:
                         if stopped:
                             raise NotRun(stopped)
                         called_api = True
@@ -596,7 +607,7 @@ async def run(
                         record["answer"],
                     )
                     verdict_key = _hash(judge_model, prompt)
-                    if verdict_key not in verdicts:
+                    if not use_cache or verdict_key not in verdicts:
                         if stopped:
                             raise NotRun(stopped)
                         called_api = True
@@ -775,6 +786,15 @@ def write_review_sample(
         for group in by_category.values():
             if group and len(sample) < size:
                 sample.append(group.pop(rng.randrange(len(group))))
+
+    if REVIEW_CSV.exists():
+        with REVIEW_CSV.open(encoding="utf-8-sig", newline="") as file:
+            if any(
+                (row.get("human_success") or "").strip() for row in csv.DictReader(file)
+            ):
+                raise SystemExit(
+                    f"{REVIEW_CSV} already has human labels. Move it away first."
+                )
 
     with REVIEW_CSV.open(
         "w", encoding="utf-8-sig", newline=""

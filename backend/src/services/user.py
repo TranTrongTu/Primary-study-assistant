@@ -80,7 +80,10 @@ async def update_password(
     if not verify_password(password_change.old_password, user.hashed_password):
         raise ExceptionAuthentication_401()
 
-    update = {"hashed_password": get_hashed_password(password_change.new_password)}
+    update = {
+        "hashed_password": get_hashed_password(password_change.new_password),
+        "token_version": user.token_version + 1,
+    }
     user.sqlmodel_update(update)
 
     await session.commit()

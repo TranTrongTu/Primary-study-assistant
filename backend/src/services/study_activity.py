@@ -258,6 +258,9 @@ async def create_study_activity(
     )
     formatted_past_conversations = conversations_formatter(past_conversations)
 
+    # Gives the connection back to the pool while waiting for the AI
+    await session.commit()
+
     # Rewrites prompt
     rewritten_prompt = await rewrite_prompt(
         study_activity_input.prompt, formatted_past_conversations
@@ -315,18 +318,19 @@ async def create_study_activity(
                 "$!KNOWLEDGE!$": "User's prompt contains information that is too advanced.",
             }
 
-            if (
-                validated_activity.name in cancellation_keywords.keys()
-                and validated_activity.description in cancellation_keywords.keys()
-            ):
-                if validated_activity.name != validated_activity.description:
-                    raise ExceptionLLMError_502(
-                        "Incorrect error format returned by the LLM."
-                    )
-                else:
-                    raise ExceptionRequest_400(
-                        cancellation_keywords[validated_activity.name]
-                    )
+            refusals = {
+                value
+                for value in (validated_activity.name, validated_activity.description)
+                if value in cancellation_keywords
+            }
+            if len(refusals) > 1:
+                raise ExceptionLLMError_502(
+                    "Incorrect error format returned by the LLM."
+                )
+            if refusals:
+                raise ExceptionRequest_400(cancellation_keywords[refusals.pop()])
+            if not validated_activity.activity_items:
+                raise ExceptionLLMError_502("The AI service returned no questions.")
 
             break
 

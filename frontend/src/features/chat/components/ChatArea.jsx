@@ -1,10 +1,11 @@
 import React, { useRef, useEffect } from "react";
 import { StairsLoader } from "../../../components/StairsLoader";
 import { MessageBubble } from "./MessageBubble";
+import ErrorBanner from "../../../components/ErrorBanner";
 
 import { useTheme } from "../../../components/theme/ThemeWrapper"; 
 
-export const ChatArea = ({ messages, isLoading, promptText, setPromptText, onSend }) => {
+export const ChatArea = ({ messages, isLoading, promptText, setPromptText, onSend, error, onClearError }) => {
   const messagesEndRef = useRef(null);
   const { isNight } = useTheme(); // <--- Kéo trạng thái Ngày/Đêm từ ThemeWrapper
 
@@ -76,6 +77,8 @@ export const ChatArea = ({ messages, isLoading, promptText, setPromptText, onSen
           </>
         )}
       </div>
+
+      <ErrorBanner error={error} onDismiss={onClearError} className="mb-3 w-full max-w-3xl" />
 
       {/* Khung nhập liệu (Tự động đổi nền tối/chữ trắng vào ban đêm) */}
       <form onSubmit={handleSubmit} className="relative w-full max-w-3xl mx-auto flex items-center">

@@ -6,6 +6,7 @@ const getErrorMessage = (status) => {
         case 400: return "Câu hỏi có vẻ hơi lạ hoặc thiếu tài liệu tham khảo. Bé kiểm tra lại nhé!";
         case 401: return "Phiên làm việc hết hạn rồi. Bé đăng nhập lại để tiếp tục nhé!";
         case 422: return "Có lỗi về định dạng tin nhắn hoặc đường dẫn. Bé kiểm tra lại nha!";
+        case 429: return "Bé hỏi nhanh quá rồi! Nghỉ vài phút rồi hỏi tiếp nhé.";
         default: return "AI đang bận một chút hoặc lỗi kết nối mạng. Bé thử lại sau nhé!";
     }
 };
@@ -72,7 +73,8 @@ export const useChat = (interactionId) => {
             }
             return response;
         } catch (err) {
-            if (directText === null) setPromptText(textToSubmit);
+            // Also for auto chat: the question must not be lost
+            setPromptText(textToSubmit);
             setChatlog((prev) => prev.filter(msg => msg !== userMsg)); 
             setError(getErrorMessage(err.response?.status));
         } finally {
@@ -80,5 +82,5 @@ export const useChat = (interactionId) => {
         }
     };
 
-    return { chatlog, isLoading, error, promptText, setPromptText, readChat, askLLM };
+    return { chatlog, isLoading, error, clearError: () => setError(null), promptText, setPromptText, readChat, askLLM };
 };

@@ -96,6 +96,8 @@ export const InteractionPage = () => {
     setPromptText,
     askLLM,
     isLoading: isChatLoading,
+    error: chatError,
+    clearError: clearChatError,
   } = useChat(interactionId);
 
   const {
@@ -436,6 +438,8 @@ export const InteractionPage = () => {
         promptText={promptText}
         setPromptText={setPromptText}
         onSend={() => askLLM()}
+        error={chatError}
+        onClearError={clearChatError}
       />
 
       {/* 3. CỘT PHẢI */}

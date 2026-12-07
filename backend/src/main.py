@@ -91,6 +91,15 @@ app.add_exception_handler(Exception, generic_exceptions_handler)
 # ----- Health check ----- #
 
 
+@app.api_route("/ping", methods=["GET", "HEAD"], include_in_schema=False)
+async def ping():
+    """
+    Target of the external keep-alive cron job. It must not touch the database:
+    a query every few minutes would stop the database from ever suspending.
+    """
+    return {"status": "ok"}
+
+
 @app.get("/health", include_in_schema=False)
 async def health(session: SessionDep):
     """

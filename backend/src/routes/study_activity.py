@@ -1,4 +1,6 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Body
 
 from backend.src.core import rate_limit
 from backend.src.core.dependencies import (
@@ -99,7 +101,7 @@ async def add_flashcards(
     user: UserDep,
     session: SessionDep,
     flashcards_activity_id: int,
-    flashcard_inputs: list[FlashcardInput],
+    flashcard_inputs: Annotated[list[FlashcardInput], Body(max_length=200)],
 ):
     """
     Thêm flashcards cho một tài liệu Flashcards.

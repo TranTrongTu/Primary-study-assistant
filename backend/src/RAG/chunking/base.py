@@ -9,7 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.src.core.ai_api import GlobalAPI
 from backend.src.core.config import settings
-from backend.src.exceptions.core import ExceptionLLMError_502
+from backend.src.exceptions.core import (
+    ExceptionLLMError_502,
+    ExceptionRequestValidation_400,
+)
 from backend.src.models_schema.document.document import Document
 from backend.src.models_schema.document.document_analysis import (
     DocumentAnalysis,
@@ -49,6 +52,14 @@ class DocumentExtractor(ABC):
         Extracts and saves chunks.
         """
         pass
+
+
+def check_document_length(text: str) -> None:
+    """Every character is embedded and analysed: huge files would spend the AI quota."""
+    if len(text) > settings.MAX_DOCUMENT_CHARS:
+        raise ExceptionRequestValidation_400(
+            "The file has too much text. Please upload only the lessons you need."
+        )
 
 
 def save_document_analysis(

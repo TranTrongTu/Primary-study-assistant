@@ -19,7 +19,6 @@ router = APIRouter()
 @router.post(
     "/register",
     response_model=UserOutput,
-    dependencies=[rate_limit.RegistrationLimit],
     responses={
         409: Responses.RESPONSE_409_CONFLICT,
         429: Responses.RESPONSE_429_TOO_MANY_REQUESTS,
@@ -31,11 +30,12 @@ async def register_user(
     """
     Creates a user account.
     """
-    user_output = await user_service.register_user(
-        session=session,
-        current_datetime=current_datetime,
-        user_input=user_input,
-    )
+    with rate_limit.registration_slot():
+        user_output = await user_service.register_user(
+            session=session,
+            current_datetime=current_datetime,
+            user_input=user_input,
+        )
     return user_output
 
 

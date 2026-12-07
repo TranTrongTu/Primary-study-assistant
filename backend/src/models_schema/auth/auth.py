@@ -10,5 +10,6 @@ class Token(BaseModel):
 
 class TokenData(BaseModel):
     sub: int
+    ver: int = 0  # tokens from before versioning count as version 0
     iat: datetime
     exp: datetime

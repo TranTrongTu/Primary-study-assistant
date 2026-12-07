@@ -41,7 +41,7 @@ async def login_for_token(
 
     await session.close()
 
-    data = {"sub": str(user.id)}
+    data = {"sub": str(user.id), "ver": user.token_version}
 
     token_str = create_token(data, current_datetime)
 
