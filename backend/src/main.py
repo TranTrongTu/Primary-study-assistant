@@ -1,4 +1,5 @@
 import logging
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -106,18 +107,29 @@ async def ping():
     return {"status": "ok"}
 
 
+# A good answer is reused for this long, so that calling /health in a loop cannot keep
+# the database busy
+HEALTH_CACHE_SECONDS = 30
+_healthy_until = 0.0
+
+
 @app.get("/health", include_in_schema=False)
 async def health(session: SessionDep):
     """
     Liveness + database check for the container HEALTHCHECK and the hosting
     platform. Returns 503 (not 500) when the database cannot be reached.
     """
+    global _healthy_until
+    if time.monotonic() < _healthy_until:
+        return {"status": "ok"}
+
     try:
         await session.execute(text("SELECT 1"))
     except Exception:
         logger.warning("Health check failed: database unreachable", exc_info=True)
         return JSONResponse(status_code=503, content={"status": "unavailable"})
 
+    _healthy_until = time.monotonic() + HEALTH_CACHE_SECONDS
     return {"status": "ok"}
 
 

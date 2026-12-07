@@ -222,9 +222,13 @@ class GoogleAPI(API):
                 config=config,
             )
 
+        fallbacks = settings.ANSWER_MODEL_GOOGLE_FALLBACK.split(",")
         models = [settings.ANSWER_MODEL_GOOGLE]
-        if settings.ANSWER_MODEL_GOOGLE_FALLBACK:
-            models.append(settings.ANSWER_MODEL_GOOGLE_FALLBACK)
+        models += [name.strip() for name in fallbacks if name.strip()]
+        # Rewriting the question is easy and happens before every chat answer: start
+        # with the smallest model and keep the quota of the best one for answers
+        if operation == "rewrite_prompt":
+            models.reverse()
 
         response = await cls.wrapper(call_api, models, operation)
 

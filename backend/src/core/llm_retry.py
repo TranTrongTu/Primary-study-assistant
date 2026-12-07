@@ -67,7 +67,8 @@ async def call_with_retries(
       otherwise exponential backoff) and retry, within LLM_MAX_RETRY_WAIT_SECONDS;
     - no answer in time: do not ask the same model again, the caller has already
       waited for the whole timeout;
-    - still failing: move on to the next model in `models`.
+    - overloaded while another model is left, or still failing: move on to the next
+      model in `models`.
     """
     started = time.monotonic()
     wait_left = settings.LLM_MAX_RETRY_WAIT_SECONDS
@@ -124,6 +125,8 @@ async def call_with_retries(
             retries += 1
             if (
                 failure.kind in (FailureKind.QUOTA, FailureKind.TIMEOUT)
+                # Another model is likelier to answer now than this one after a wait
+                or (failure.kind is FailureKind.OVERLOADED and model != models[-1])
                 or retries >= settings.DEFAULT_N_API_CALL_RETRIES
             ):
                 break

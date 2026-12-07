@@ -259,6 +259,30 @@ async def test_a_network_failure_does_not_try_the_fallback(sleeps):
     assert func.await_count == 3
 
 
+async def test_an_overloaded_model_is_left_for_the_next_one_at_once(sleeps):
+    result, func = await call(BUSY, OK, models=("main", "backup"))
+
+    assert [c.args[0] for c in func.await_args_list] == ["main", "backup"]
+    assert sleeps() == []
+
+
+@pytest.mark.parametrize(
+    "operation, first", [("chat", "main"), ("rewrite_prompt", "small")]
+)
+async def test_the_chain_is_walked_from_the_right_end(
+    monkeypatch, sleeps, operation, first
+):
+    monkeypatch.setattr(settings, "ANSWER_MODEL_GOOGLE_FALLBACK", "middle, small")
+    generate = AsyncMock(return_value=OK)
+    monkeypatch.setattr(
+        ai_api.keys_manager.client.aio.models, "generate_content", generate
+    )
+
+    await GoogleAPI.generate_content("Con gà tên gì?", operation=operation)
+
+    assert generate.await_args.kwargs["model"] == first
+
+
 # ----- LOGS AND HOOK ----- #
 
 

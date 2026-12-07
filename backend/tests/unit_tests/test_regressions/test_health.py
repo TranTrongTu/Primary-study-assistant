@@ -7,7 +7,13 @@ import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 
+from backend.src import main
 from backend.src.core.database import get_async_session
+
+
+@pytest.fixture(autouse=True)
+def forget_cached_health(monkeypatch):
+    monkeypatch.setattr(main, "_healthy_until", 0.0)
 
 
 async def test_health_ok_when_database_answers(client: AsyncClient):
@@ -55,3 +61,16 @@ async def test_ping_answers_without_the_database(
     response = await client.request(method, "/ping")
 
     assert response.status_code == 200
+
+
+async def test_repeated_health_calls_do_not_query_again(
+    app: FastAPI, client: AsyncClient
+):
+    await client.get("/health")
+
+    async def broken_session():
+        yield None  # any query would fail
+
+    app.dependency_overrides[get_async_session] = broken_session
+
+    assert (await client.get("/health")).status_code == 200

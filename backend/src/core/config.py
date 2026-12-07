@@ -66,10 +66,12 @@ class Settings(BaseSettings):
     # ** Google ** #
     EMBED_MODEL_GOOGLE: str = "gemini-embedding-2"
     VISION_MODEL_GOOGLE: str = "gemini-3.1-flash-lite"
-    ANSWER_MODEL_GOOGLE: str = "gemini-3.1-flash-lite"
-    # Used for text generation when ANSWER_MODEL_GOOGLE is overloaded or out of quota.
-    # Empty = no fallback.
-    ANSWER_MODEL_GOOGLE_FALLBACK: str = ""
+    ANSWER_MODEL_GOOGLE: str = "gemini-3.8-flash"
+    # Tried in this order (comma separated) when the model before is overloaded or out
+    # of quota. Empty = no fallback.
+    ANSWER_MODEL_GOOGLE_FALLBACK: str = (
+        "gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+    )
 
     # ** Ollama ** #
     OLLAMA_HOST: str = "http://localhost:11434"
