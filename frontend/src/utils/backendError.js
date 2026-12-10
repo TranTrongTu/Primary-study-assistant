@@ -29,6 +29,10 @@ export const parseBackendError = (error, fallbackMsg = "Có lỗi xảy ra, vui 
             }
             type = "warning";
             break;
+        case 413:
+            uiMessage = "File quá lớn. Bé chọn file nhẹ hơn nhé!";
+            type = "warning";
+            break;
         case 429:
             uiMessage = "Bé hỏi nhanh quá rồi! Nghỉ vài phút rồi hỏi tiếp nhé.";
             type = "warning";

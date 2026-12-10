@@ -1,7 +1,25 @@
 from typing import Iterable
 
+from backend.src.core.config import settings
 from backend.src.models_schema.document.document_chunk import DocumentChunk
 from backend.src.models_schema.miscellaneous.enums import DocumentType
+
+
+# Shorter matches are more likely a coincidence than the splitter's overlap
+MIN_OVERLAP = 5
+
+
+def continuation(previous: str, following: str) -> str:
+    """
+    What `following` adds after `previous`, two neighbouring chunks of one text. The
+    splitter repeats up to DEFAULT_CHUNK_OVERLAP characters and strips the whitespace
+    at the cuts, so joining chunks as they are would repeat text or fuse words.
+    """
+    longest = min(len(previous), len(following), settings.DEFAULT_CHUNK_OVERLAP)
+    for size in range(longest, MIN_OVERLAP - 1, -1):
+        if previous.endswith(following[:size]):
+            return following[size:]
+    return following if following.startswith(".") else "\n" + following
 
 
 def stitch(
@@ -51,7 +69,17 @@ def stitch(
             )
             current_doc_text.append(f"\n\n[--- Page {new_page} ---]\n\n")
 
-        current_doc_text.append(chunks[j].content_original)
+        gap = chunks[j].document_chunk_index != chunks[j - 1].document_chunk_index + 1  # type: ignore
+        new_page = (
+            is_pdf and chunks[j].document_page_num != chunks[j - 1].document_page_num
+        )
+        current_doc_text.append(
+            chunks[j].content_original
+            if gap or new_page
+            else continuation(
+                chunks[j - 1].content_original, chunks[j].content_original
+            )
+        )
 
     # Final save
     block_content = "".join(current_doc_text)

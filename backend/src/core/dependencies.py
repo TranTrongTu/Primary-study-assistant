@@ -105,6 +105,10 @@ async def get_current_user(
     assert isinstance(user, User)
     assert isinstance(last_check_in, CheckIn | None)
 
+    # Issued before the last password change
+    if validated_contents.ver != user.token_version:
+        raise ExceptionAuthentication_401()
+
     today = current_datetime.date()
 
     # If user has never logged in or didn't log in today

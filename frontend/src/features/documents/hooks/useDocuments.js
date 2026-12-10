@@ -60,8 +60,8 @@ export const useDocuments = (interactionId) => {
     };
 
     const uploadMultipleFiles = async (fileItems) => {
-        // 🎯 ĐẶT GIỚI HẠN DUNG LƯỢNG Ở FRONTEND (Ví dụ: 20MB = 20 * 1024 * 1024 bytes)
-        const MAX_FILE_SIZE = 20 * 1024 * 1024; 
+        // 🎯 ĐẶT GIỚI HẠN DUNG LƯỢNG Ở FRONTEND (10MB, bằng MAX_UPLOAD_BYTES của backend)
+        const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
         const validFiles = [];
         const oversizedFiles = [];
@@ -78,7 +78,7 @@ export const useDocuments = (interactionId) => {
         // Cảnh báo thân thiện nếu có file quá nặng
         if (oversizedFiles.length > 0) {
             const fileNames = oversizedFiles.map(f => f.file.name).join(', ');
-            alert(`❌ File quá lớn (vượt quá 20MB): ${fileNames}.\n\nCú Mèo không vác nổi đâu, bé hãy cắt nhỏ file PDF ra hoặc chọn file nhẹ hơn nhé!`);
+            alert(`❌ File quá lớn (vượt quá 10MB): ${fileNames}.\n\nCú Mèo không vác nổi đâu, bé hãy cắt nhỏ file PDF ra hoặc chọn file nhẹ hơn nhé!`);
             
             // Nếu không có file nào hợp lệ thì dừng luôn
             if (validFiles.length === 0) return; 

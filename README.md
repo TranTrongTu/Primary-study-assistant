@@ -12,7 +12,7 @@ The frontend runs on Vercel, the API on Render (free tier) and the database on N
 
 ## Features
 
-- **Chat over your documents.** Upload PDFs or images; text is extracted (images are captioned by a vision model), chunked and embedded. Questions are answered from the retrieved chunks.
+- **Chat over your documents.** Upload PDFs, images or text files; text is extracted (images are captioned by a vision model), chunked and embedded. Questions are answered from the retrieved chunks.
 - **Hybrid retrieval.** Vector similarity (pgvector) and keyword similarity (pg_trgm) results are fused with Reciprocal Rank Fusion (RRF).
 - **Flashcards and exercises.** LLM-generated flashcards and exercises, with LLM grading and cross-validation of the grading.
 - **Progress tracking.** Daily check-ins, login streaks and LLM-written study assessments.
@@ -22,7 +22,7 @@ The frontend runs on Vercel, the API on Render (free tier) and the database on N
 ```
 React + Vite (frontend)  ──HTTP──▶  FastAPI (backend)  ──▶  PostgreSQL + pgvector + pg_trgm
                                         │
-                                        ├──▶ Google Gemini        (generation; multiple API keys rotated)
+                                        ├──▶ Google Gemini        (generation; or Ollama / any OpenAI-compatible API)
                                         └──▶ Cloudflare Workers AI (embeddings: bge-m3, 1024-d; image captioning)
 ```
 
@@ -35,6 +35,61 @@ React + Vite (frontend)  ──HTTP──▶  FastAPI (backend)  ──▶  Post
 | Local infra | Docker Compose |
 
 Backend code lives in `backend/src` (`routes/`, `services/`, `RAG/`, `models_schema/`, `core/`). Tests are in `backend/tests`.
+
+## Evaluation
+
+### Retrieval: does the right passage reach the model?
+
+32 labelled questions over 10 Vietnamese lessons, run through the production search code. The first run showed that keyword search was weak, especially for questions typed without diacritics, which is how many pupils type. Switching to strict word similarity on `unaccent()`-ed text changed this:
+
+| Method | hit@1 before → after | hit@5 before → after | MRR before → after |
+|---|---|---|---|
+| keyword | 0.41 → 0.69 | 0.78 → 0.94 | 0.55 → 0.79 |
+| hybrid (RRF) | 0.66 → 0.75 | 0.84 → 0.91 | 0.74 → 0.82 |
+
+The set is small (one question is 3 percentage points) and has no held-out part, so read the numbers as direction. Method, results and known weaknesses: [evals/retrieval](evals/retrieval/README.md).
+
+```sh
+python -m scripts.rag_eval          # needs the database and the embedding API key
+```
+
+### Generation: is the answer right and honest?
+
+`scripts/generation_eval.py` sends 111 questions about 14 lessons through the real chat service (query rewriting, retrieval, prompt, model). Besides ordinary questions the set has traps: questions the lesson **cannot answer** (the assistant should say so, not invent) and questions built on a **false premise** (it should correct it). Questions come in normal, child-like and no-diacritics styles.
+
+- The retrieved context is recorded, so a wrong answer is attributed to retrieval or to generation.
+- Answers are scored by rules (key facts, evidence in context) and by an LLM judge returning structured output. The judge can be any OpenAI-compatible endpoint, configured in `evals/.env`.
+- Cost is bounded: answers and verdicts are cached, `--max-calls` is a hard limit on requests, and the run stops on a spent quota or repeated failures.
+
+**No answer scores are published yet, because the judge did not hold up.** On a sample of 20 answers, labels proposed by a second LLM and then reviewed by the author agreed with the judge on success in 70% of cases (Cohen's kappa 0.40) and on hallucination in 85% (kappa 0.32). The judge marked clear hints as incomplete, passed two answers that should have failed and missed two wrong paragraph references. The labels were not assigned blind and the sample is small, so this is a screening check, not a validation.
+
+```sh
+python -m scripts.generation_eval --max-calls 100
+python -m scripts.generation_eval --review-sample 20    # export answers for human labels
+python -m scripts.generation_eval --agreement           # judge against those labels
+```
+
+## Reliability and cost
+
+- **LLM failures are told apart** (spent quota, rate limit, overload, network, timeout). Retries use exponential backoff with jitter within a time budget; a spent daily quota reaches the user as its own message. An optional fallback model can take over.
+- **One log line per model request**: provider, feature, model, attempt, outcome, latency and token counts. Never the prompt or the answer, which hold what children wrote.
+- **Provider is configuration.** Besides Gemini, Cloudflare and Ollama, any OpenAI-compatible API can be selected per task through `MODEL_IN_USE_*` (exercised against Gemini's compatible endpoint only).
+
+## Security and abuse limits
+
+| Protection | Default |
+|---|---|
+| Failed logins | 5 per email per 15 minutes |
+| New accounts | 10 per address per hour, 20 per hour for all users together |
+| Requests that call a model | 20 per user per 10 minutes, 150 per day |
+| Uploads / PDF pages / text per file / prompt length | 10 MB / 30 pages / 150,000 characters / 2000 characters |
+
+- Passwords are hashed with Argon2 and need at least 8 characters. Data access is scoped to the signed-in user.
+- Responses never carry SQL, provider error text or model output from a failed request.
+- Queries go through SQLAlchemy with bound parameters. A probe with injection payloads against a local instance found no injection, and one crash on a NUL character, since fixed.
+- Dependencies are audited (`pip-audit`, `npm audit`) weekly and when they change; CodeQL and Dependabot are enabled.
+
+Known limits: the rate-limit counters live in memory (one API instance), the frontend sets no Content-Security-Policy yet, and prompt injection through uploaded documents has not been tested.
 
 ## Getting started (local)
 
@@ -74,9 +129,14 @@ All secrets and URLs come from environment variables; nothing is hard-coded. `DE
 Tests run against a separate `<database>_test` database created automatically by Docker Compose (the test suite refuses to start if it points at the main database, because it drops all tables).
 
 ```sh
-cd <repo root>
+# from the repository root
 python -m pytest backend/tests
+
+# frontend
+cd frontend && npm test
 ```
+
+AI providers are mocked in the tests, so they run without network calls to a model. On every pull request CI runs lint and formatting checks, the backend tests with a 70% coverage floor, the frontend lint, tests and build, and builds and starts the production Docker image.
 
 ### Smoke test (deployed API)
 
@@ -93,7 +153,8 @@ Use a dedicated test account: the API has no endpoint to delete a user, so the s
 - `requirements.txt` and `requirements-dev.txt` list the direct dependencies. The pinned versions live in `requirements.lock` and `requirements-dev.lock`, which is what the Docker image and CI install.
 - After changing either `.txt` file, regenerate the locks with `sh scripts/compile-locks.sh` (needs `uv`). CI fails if the lock files are stale.
 - The `Dockerfile` has two targets: `runtime` (default; unprivileged user, runtime dependencies only) is what gets deployed, and `dev` (adds debugpy, pytest, locust) is what `docker compose` uses.
-- `GET /health` runs a database query and returns 503 when the database is unreachable. The container `HEALTHCHECK` uses it; on Render, set the service's Health Check Path to `/health`.
+- `GET /health` runs a database query and returns 503 when the database is unreachable. The container `HEALTHCHECK` uses it.
+- `GET /ping` (also `HEAD`) answers without touching the database. Render's free tier sleeps after 15 idle minutes, so an external cron job calls `/ping` every 10 minutes. Set Render's Health Check Path to `/ping` too: a check that queries the database would keep Neon from ever suspending and use up its free compute hours.
 
 ## Database migrations
 
@@ -118,6 +179,11 @@ A test builds a fresh database from the migrations and fails if it differs from 
 - Separated the test database from the development database.
 - Added regression tests for each fix above.
 - Replaced `create_all()` at startup with Alembic migrations, including a drift check in CI.
+- Added CI with required checks, a hardened non-root Docker image, pinned dependencies and a smoke test of the deployed API.
+- Fixed soft-deleted flashcards leaking, reversed chat history and double submission of exercises.
+- Built the retrieval and generation evaluations, and fixed keyword search based on the former.
+- Made LLM calls resilient and observable, and the model provider configurable.
+- Added rate and upload limits, and stopped internal details reaching users.
 
 ## Credits
 

@@ -21,6 +21,8 @@ from backend.src.RAG.augmentation.core.specific_augmentations import (
 from backend.src.RAG.chunking.base import (
     DocumentExtractor,
     analysis_task_generator,
+    check_document_length,
+    gather_or_cancel,
     smart_splitter,
 )
 
@@ -80,6 +82,7 @@ class PdfExtractor(DocumentExtractor):
 
                 # Appending text
                 text_list.append(page_text)
+                check_document_length("\n".join(text_list))
 
                 # Chopping text in 1 page into chunks
                 split_chunks = smart_splitter.split_text(page_text)
@@ -131,7 +134,9 @@ class PdfExtractor(DocumentExtractor):
             )
 
             # Calls LLM
-            vectors, document_analysis = await asyncio.gather(embed_task, analysis_task)
+            vectors, document_analysis = await gather_or_cancel(
+                embed_task, analysis_task
+            )
 
             # Saves the vectors
             embedded_chunks = [

@@ -184,7 +184,7 @@ export const DocumentDetailModal = ({
                         <h4 className={`text-xs font-black uppercase tracking-wider mb-2 flex items-center gap-1.5 ${isNight ? 'text-[#4ecdc4]' : 'text-[#2ab7a8]'}`}>
                           <span className="text-lg">📝</span> Tóm tắt tài liệu
                         </h4>
-                        <ReactMarkdown components={markdownComponents}>
+                        <ReactMarkdown components={markdownComponents} disallowedElements={["img"]}>
                           {pathData.summary}
                         </ReactMarkdown>
                       </div>

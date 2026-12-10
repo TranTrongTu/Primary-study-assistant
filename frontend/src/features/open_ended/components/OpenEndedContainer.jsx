@@ -10,8 +10,10 @@ export const OpenEndedContainer = ({ activityId, onClose }) => {
     isSubmitting,
     error,
     clearError,
-    saveAnswerDraft, 
-    submitActivity 
+    saveAnswerDraft,
+    flushDraft,
+    saveState,
+    submitActivity
   } = useOpenEnded(activityId);
 
   if (!activityId) return null;
@@ -24,7 +26,9 @@ export const OpenEndedContainer = ({ activityId, onClose }) => {
         isSubmitting={isSubmitting}
         error={error}
         clearError={clearError}
-        onSaveDraft={saveAnswerDraft} 
+        onSaveDraft={saveAnswerDraft}
+        onFlushDraft={flushDraft}
+        saveState={saveState}
         onSubmit={submitActivity} 
         onExit={onClose} 
       />

@@ -8,7 +8,7 @@ import ErrorBanner from "../../../components/ErrorBanner";
 export const OpenEndedArea = ({ 
   activityData, isLoading, isSubmitting, 
   error, clearError,
-  onSaveDraft, onSubmit, onExit 
+  onSaveDraft, onFlushDraft, saveState, onSubmit, onExit
 }) => {
   const { isNight } = useTheme(); 
   const [currentIndex, setCurrentIndex] = useState(0); 
@@ -19,6 +19,8 @@ export const OpenEndedArea = ({
     const timer = setTimeout(() => setIsMinTimePassed(true), 3000);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => setCurrentIndex(0), [activityData?.id]);
 
   const getUnsureItems = useExerciseStore(state => state.getUnsureItems);
   const toggleUnsure = useExerciseStore(state => state.toggleUnsure);
@@ -50,9 +52,16 @@ export const OpenEndedArea = ({
     );
   }
 
-  if (!activityData || !activityData.items || activityData.items.length === 0) return null;
-  const items = activityData.items;
-  const currentItem = items[currentIndex];
+  const items = activityData?.items ?? [];
+  const currentItem = items[currentIndex] ?? items[0];
+  if (!currentItem) {
+    return (
+      <div className={`flex w-full max-w-lg flex-col items-center gap-4 rounded-3xl p-8 ${isNight ? 'bg-gray-900' : 'bg-white'}`}>
+        <ErrorBanner error={error ?? { message: "Bài tập này không có câu hỏi nào.", type: "warning" }} />
+        <button onClick={onExit} className="rounded-xl bg-[#4ecdc4] px-6 py-3 font-bold text-white">Đóng</button>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex h-[82vh] w-[95vw] max-w-[1600px] gap-8 mt-12 overflow-hidden bg-transparent">
@@ -76,8 +85,12 @@ export const OpenEndedArea = ({
       <OpenEndedWorkspace 
         currentItem={currentItem} currentIndex={currentIndex} totalItems={items.length} 
         draftValue={drafts[currentItem.id] || ""} isSubmitted={activityData.is_submitted} isUnsure={unsureItems.has(currentItem.id)} 
-        onChange={(id, val) => setDrafts(p => ({...p, [id]: val}))} 
-        onBlur={(id) => { if (!activityData.is_submitted && onSaveDraft) onSaveDraft(id, drafts[id]); }} 
+        onChange={(id, val) => {
+          setDrafts(p => ({...p, [id]: val}));
+          if (!activityData.is_submitted) onSaveDraft(id, val);
+        }}
+        onBlur={onFlushDraft}
+        saveState={saveState}
         onToggleUnsure={(id) => { if (activityData?.id) toggleUnsure(activityData.id, id); }} 
         onPrev={() => currentIndex > 0 && setCurrentIndex(p => p - 1)} 
         onNext={() => currentIndex < items.length - 1 && setCurrentIndex(p => p + 1)} 

@@ -27,8 +27,9 @@ class UserBase(SQLModel):
 
 
 class UserInput(UserBase):
+    username: Annotated[str, Field(min_length=1, max_length=100)]
     password: Annotated[str, Field(min_length=MIN_PASSWORD_LENGTH)]
-    description: str = ""
+    description: Annotated[str, Field(max_length=2000)] = ""
 
 
 # ----- OUTPUT ----- #
@@ -47,11 +48,15 @@ class UserOutput(UserBase):
 
 class UserUpdate(UserBase):
     username: Annotated[
-        str | None, BeforeValidator(beva_forbid_none), Field(min_length=1)
+        str | None,
+        BeforeValidator(beva_forbid_none),
+        Field(min_length=1, max_length=100),
     ] = None
     email: Annotated[EmailStr | None, BeforeValidator(beva_forbid_none)] = None
     description: Annotated[
-        str | None, BeforeValidator(beva_forbid_none), Field(min_length=1)
+        str | None,
+        BeforeValidator(beva_forbid_none),
+        Field(min_length=1, max_length=2000),
     ] = None
 
 
@@ -67,6 +72,8 @@ class User(UserBase, table=True):
     id: Annotated[int | None, Field(primary_key=True, nullable=False)] = None
 
     hashed_password: str
+    # Part of every token: raising it signs out all earlier logins
+    token_version: Annotated[int, Field(sa_column_kwargs={"server_default": "0"})] = 0
     login_streak: int = 0
     longest_login_streak: int = 0
 

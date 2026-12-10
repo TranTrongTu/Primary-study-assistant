@@ -222,9 +222,13 @@ class GoogleAPI(API):
                 config=config,
             )
 
+        fallbacks = settings.ANSWER_MODEL_GOOGLE_FALLBACK.split(",")
         models = [settings.ANSWER_MODEL_GOOGLE]
-        if settings.ANSWER_MODEL_GOOGLE_FALLBACK:
-            models.append(settings.ANSWER_MODEL_GOOGLE_FALLBACK)
+        models += [name.strip() for name in fallbacks if name.strip()]
+        # Rewriting the question is easy and happens before every chat answer: start
+        # with the smallest model and keep the quota of the best one for answers
+        if operation == "rewrite_prompt":
+            models.reverse()
 
         response = await cls.wrapper(call_api, models, operation)
 
@@ -437,7 +441,7 @@ class CloudFlareAPI(API):
             json_data = {"text": [content]}
 
             # API call
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(timeout=30) as client:
                 response = await client.post(
                     CLOUDFLARE_URL_EMBED, headers=CLOUDFLARE_HEADERS, json=json_data
                 )
@@ -465,7 +469,7 @@ class CloudFlareAPI(API):
             json_data = {"text": contents}
 
             # API call
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(timeout=30) as client:
                 response = await client.post(
                     CLOUDFLARE_URL_EMBED, headers=CLOUDFLARE_HEADERS, json=json_data
                 )
@@ -599,7 +603,18 @@ class GlobalAPI:
 
     @classmethod
     async def mass_embed(cls, contents: list[str]) -> list[list[float]]:
-        return await cls.models[settings.MODEL_IN_USE_EMBED].mass_embed(contents)
+        model = cls.models[settings.MODEL_IN_USE_EMBED]
+        vectors: list[list[float]] = []
+        for start in range(0, len(contents), settings.EMBED_BATCH_SIZE):
+            batch = contents[start : start + settings.EMBED_BATCH_SIZE]
+            embedded = await model.mass_embed(batch)
+            # zip() further down would silently drop the chunks without a vector
+            if len(embedded) != len(batch):
+                raise ExceptionExternalService_503(
+                    "The embedding service returned an incomplete answer. Please try again."
+                )
+            vectors.extend(embedded)
+        return vectors
 
     @classmethod
     async def caption_image(cls, file: UploadFile) -> str:

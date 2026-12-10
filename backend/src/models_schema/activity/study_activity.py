@@ -57,8 +57,8 @@ class StudyActivityInput(StudyActivityBase):
 
 class FlashcardsActivityInput(SQLModel):
     subject_type: SubjectType
-    name: str
-    description: str
+    name: Annotated[str, Field(max_length=200)]
+    description: Annotated[str, Field(max_length=2000)]
 
 
 # ----- OUTPUT ----- #

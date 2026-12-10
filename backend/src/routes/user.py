@@ -1,6 +1,7 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Request, status
 
 from backend.src.core import rate_limit
+from backend.src.core.config import settings
 from backend.src.core.dependencies import DatetimeDep, SessionDep, UserDep
 from backend.src.exceptions.core import Responses
 from backend.src.models_schema.user.user import (
@@ -19,23 +20,27 @@ router = APIRouter()
 @router.post(
     "/register",
     response_model=UserOutput,
-    dependencies=[rate_limit.RegistrationLimit],
     responses={
         409: Responses.RESPONSE_409_CONFLICT,
         429: Responses.RESPONSE_429_TOO_MANY_REQUESTS,
     },
 )
 async def register_user(
-    session: SessionDep, current_datetime: DatetimeDep, user_input: UserInput
+    request: Request,
+    session: SessionDep,
+    current_datetime: DatetimeDep,
+    user_input: UserInput,
 ):
     """
     Creates a user account.
     """
-    user_output = await user_service.register_user(
-        session=session,
-        current_datetime=current_datetime,
-        user_input=user_input,
-    )
+    ip = request.headers.get(settings.CLIENT_IP_HEADER)
+    with rate_limit.registration_slot(ip):
+        user_output = await user_service.register_user(
+            session=session,
+            current_datetime=current_datetime,
+            user_input=user_input,
+        )
     return user_output
 
 

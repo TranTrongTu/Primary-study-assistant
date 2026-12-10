@@ -66,6 +66,15 @@ describe('axiosClient', () => {
     expect(window.location.hash).toBe('#/login')
   })
 
+  it('gives a 401 from /login back to the login form', async () => {
+    window.location.hash = '#/login'
+    respondWith(401)
+
+    await expect(axiosClient.post('/login')).rejects.toMatchObject({
+      response: { status: 401 },
+    })
+  })
+
   it('passes other errors on to the caller and keeps the token', async () => {
     localStorage.setItem('token', 'abc123')
     respondWith(500)

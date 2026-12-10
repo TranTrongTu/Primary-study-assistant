@@ -1,4 +1,6 @@
+import asyncio
 from abc import ABC, abstractmethod
+from collections.abc import Coroutine
 from types import CoroutineType
 from typing import Any
 
@@ -9,7 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.src.core.ai_api import GlobalAPI
 from backend.src.core.config import settings
-from backend.src.exceptions.core import ExceptionLLMError_502
+from backend.src.exceptions.core import (
+    ExceptionLLMError_502,
+    ExceptionRequestValidation_400,
+)
 from backend.src.models_schema.document.document import Document
 from backend.src.models_schema.document.document_analysis import (
     DocumentAnalysis,
@@ -49,6 +54,29 @@ class DocumentExtractor(ABC):
         Extracts and saves chunks.
         """
         pass
+
+
+async def gather_or_cancel(*coroutines: Coroutine[Any, Any, Any]) -> list[Any]:
+    """
+    Like asyncio.gather, but when one fails the others are cancelled instead of
+    running on and spending AI quota for an upload that has already failed.
+    """
+    tasks = [asyncio.create_task(coroutine) for coroutine in coroutines]
+    try:
+        return await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
+
+
+def check_document_length(text: str) -> None:
+    """Every character is embedded and analysed: huge files would spend the AI quota."""
+    if len(text) > settings.MAX_DOCUMENT_CHARS:
+        raise ExceptionRequestValidation_400(
+            "The file has too much text. Please upload only the lessons you need."
+        )
 
 
 def save_document_analysis(

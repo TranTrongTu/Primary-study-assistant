@@ -1,4 +1,5 @@
 import logging
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -11,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from backend.src.core.body_limit import BodySizeLimit
 from backend.src.core.config import settings
 from backend.src.core.database import migrate_database, dispose
 from backend.src.core.dependencies import SessionDep
@@ -69,6 +71,11 @@ app = FastAPI(
     },
 )
 
+# ----- Request size ----- #
+
+# Added before CORS, so that CORS wraps it and the browser can read the refusal
+app.add_middleware(BodySizeLimit)
+
 # ----- CORS ----- #
 
 app.add_middleware(
@@ -91,18 +98,38 @@ app.add_exception_handler(Exception, generic_exceptions_handler)
 # ----- Health check ----- #
 
 
+@app.api_route("/ping", methods=["GET", "HEAD"], include_in_schema=False)
+async def ping():
+    """
+    Target of the external keep-alive cron job. It must not touch the database:
+    a query every few minutes would stop the database from ever suspending.
+    """
+    return {"status": "ok"}
+
+
+# A good answer is reused for this long, so that calling /health in a loop cannot keep
+# the database busy
+HEALTH_CACHE_SECONDS = 30
+_healthy_until = 0.0
+
+
 @app.get("/health", include_in_schema=False)
 async def health(session: SessionDep):
     """
     Liveness + database check for the container HEALTHCHECK and the hosting
     platform. Returns 503 (not 500) when the database cannot be reached.
     """
+    global _healthy_until
+    if time.monotonic() < _healthy_until:
+        return {"status": "ok"}
+
     try:
         await session.execute(text("SELECT 1"))
     except Exception:
         logger.warning("Health check failed: database unreachable", exc_info=True)
         return JSONResponse(status_code=503, content={"status": "unavailable"})
 
+    _healthy_until = time.monotonic() + HEALTH_CACHE_SECONDS
     return {"status": "ok"}
 
 

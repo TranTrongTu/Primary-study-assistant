@@ -5,7 +5,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from backend.src.core import rate_limit
 from backend.src.core.dependencies import DatetimeDep, SessionDep
-from backend.src.exceptions.core import ExceptionAuthentication_401, Responses
+from backend.src.exceptions.core import Responses
 from backend.src.models_schema.auth.auth import Token
 from backend.src.services import auth as auth_service
 
@@ -30,15 +30,13 @@ async def login_for_token(
     After several failed attempts on one email, logins to it wait for a few minutes.
     """
     rate_limit.check_login_allowed(user.username)
-    try:
-        token = await auth_service.login_for_token(
-            session=session,
-            current_datetime=current_datetime,
-            email=user.username,
-            password=user.password,
-        )
-    except ExceptionAuthentication_401:
-        rate_limit.record_failed_login(user.username)
-        raise
+    # Before any await, so guesses sent in parallel cannot all pass the check
+    rate_limit.record_login_attempt(user.username)
+    token = await auth_service.login_for_token(
+        session=session,
+        current_datetime=current_datetime,
+        email=user.username,
+        password=user.password,
+    )
     rate_limit.record_successful_login(user.username)
     return token

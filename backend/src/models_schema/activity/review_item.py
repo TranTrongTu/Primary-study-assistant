@@ -20,8 +20,8 @@ class ReviewItemBase(SQLModel):
 
 
 class FlashcardInput(SQLModel):
-    front: str
-    back: str
+    front: Annotated[str, Field(max_length=2000)]
+    back: Annotated[str, Field(max_length=2000)]
 
 
 # ----- OUTPUT ----- #
@@ -36,8 +36,8 @@ class ReviewItemOutput(ReviewItemBase):
 
 
 class FlashcardUpdate(SQLModel):
-    front: str
-    back: str
+    front: Annotated[str, Field(max_length=2000)]
+    back: Annotated[str, Field(max_length=2000)]
 
 
 # ----- TABLE MODEL ----- #

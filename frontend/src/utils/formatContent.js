@@ -1,3 +1,5 @@
+const VIETNAMESE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
 export const formatAIContent = (content) => {
   if (!content) return "";
 
@@ -7,8 +9,12 @@ export const formatAIContent = (content) => {
     // 2. Wrap các ký tự tiếng Việt trong Math Mode bằng \text{} 
     
     .replace(/\$([^$]+)\$/g, (match, p1) => {
-      const containsVietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(p1);
-      return containsVietnamese ? `$ \text{${p1}} $` : match;
+      if (p1.includes("\\text")) return match;
+      // Wrap only the Vietnamese words, so commands such as \times keep working
+      const wrapped = p1.replace(/(\\[a-zA-Z]+)|(\p{L}+(?: +\p{L}+)*)/gu, (part, command, words) =>
+        !command && VIETNAMESE.test(words) ? `\\text{${words}}` : part
+      );
+      return `$${wrapped}$`;
     })
     // 3. Chuyển đổi các dạng ngoặc của AI về chuẩn $ và $$
     .replace(/\\\(|\\\)/g, "$")

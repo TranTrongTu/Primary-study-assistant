@@ -1,26 +1,17 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { CaretLeft, CaretRight, BookmarkSimple, PaperPlaneRight, Checks, TextT, Clock, Sparkle } from "@phosphor-icons/react";
 import { useTheme } from "../../../components/theme/ThemeWrapper";
 import { SmartContent } from "../../../components/SmartContent";
 
 export const OpenEndedWorkspace = ({
   currentItem, currentIndex, totalItems, draftValue, isSubmitted, isUnsure,
-  onChange, onBlur, onToggleUnsure, onPrev, onNext, onSubmit
+  onChange, onBlur, saveState, onToggleUnsure, onPrev, onNext, onSubmit
 }) => {
   const { isNight } = useTheme();
-  const [showSaved, setShowSaved] = useState(false);
 
   // UX: Tính số từ và thời gian đọc dự kiến
   const wordCount = draftValue?.trim() ? draftValue.trim().split(/\s+/).length : 0;
   const readTime = Math.ceil(wordCount / 100); // 100 từ mỗi phút cho trẻ em
-
-  useEffect(() => {
-    if (draftValue && !isSubmitted) {
-      setShowSaved(true);
-      const t = setTimeout(() => setShowSaved(false), 2000);
-      return () => clearTimeout(t);
-    }
-  }, [draftValue, isSubmitted]);
 
   return (
     <main className={`relative z-10 flex flex-1 flex-col overflow-hidden rounded-[2.5rem] shadow-2xl transition-all ${
@@ -85,8 +76,8 @@ export const OpenEndedWorkspace = ({
         <div className={`mt-4 flex items-center gap-6 text-sm font-bold opacity-50 ${isNight ? 'text-gray-300' : 'text-gray-500'}`}>
           <span className="flex items-center gap-2"><TextT size={18} /> {wordCount} từ</span>
           <span className="flex items-center gap-2"><Clock size={18} /> ~{readTime} phút đọc</span>
-          <div className={`ml-auto flex items-center gap-2 text-green-500 transition-all ${showSaved ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>
-            <Checks size={18} weight="bold" /> Tự động lưu
+          <div className={`ml-auto flex items-center gap-2 transition-all ${saveState === 'error' ? 'text-red-500' : 'text-green-500'} ${saveState === 'idle' ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'}`}>
+            <Checks size={18} weight="bold" /> {saveState === 'error' ? 'Chưa lưu được' : 'Đã lưu'}
           </div>
         </div>
       </div>

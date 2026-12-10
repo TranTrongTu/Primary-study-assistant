@@ -8,6 +8,7 @@ instances the limits would have to move to a shared store such as Redis.
 
 import time
 from collections import deque
+from contextlib import contextmanager
 from typing import Callable
 
 from fastapi import Depends
@@ -49,6 +50,11 @@ class SlidingWindowLimiter:
         if len(self._events) > _MAX_KEYS:
             self._forget_idle()
 
+    def undo(self, key: str) -> None:
+        """Takes back the latest event of `key`."""
+        if self._events.get(key):
+            self._events[key].pop()
+
     def reset(self, key: str) -> None:
         self._events.pop(key, None)
 
@@ -88,7 +94,8 @@ def check_login_allowed(email: str) -> None:
         raise _too_many(wait, "Too many failed logins. Please wait a few minutes.")
 
 
-def record_failed_login(email: str) -> None:
+def record_login_attempt(email: str) -> None:
+    """Counted before the password check; a successful login clears the count."""
     failed_logins.record(email.strip().lower())
 
 
@@ -105,13 +112,38 @@ registrations = SlidingWindowLimiter(
 )
 
 
-def limit_registrations() -> None:
-    wait = registrations.retry_after("all")
-    if wait is not None:
-        raise _too_many(
-            wait, "Too many new accounts right now. Please try again later."
-        )
-    registrations.record("all")
+# And per address, so one visitor cannot take every slot. Generous, because a whole
+# classroom can share one address.
+registrations_per_ip = SlidingWindowLimiter(
+    lambda: settings.RATE_LIMIT_REGISTRATIONS_PER_IP_PER_HOUR, window_seconds=60 * 60
+)
+
+
+@contextmanager
+def registration_slot(ip: str | None):
+    """
+    Holds a sign-up slot while an account is being created, and gives it back if that
+    fails: otherwise anyone could use up the slots with bad requests. Without a known
+    address only the limit for everyone applies.
+    """
+    slots = [(registrations, "all")]
+    if ip:
+        slots.append((registrations_per_ip, ip))
+
+    for limiter, key in slots:
+        wait = limiter.retry_after(key)
+        if wait is not None:
+            raise _too_many(
+                wait, "Too many new accounts right now. Please try again later."
+            )
+    for limiter, key in slots:
+        limiter.record(key)
+    try:
+        yield
+    except BaseException:
+        for limiter, key in slots:
+            limiter.undo(key)
+        raise
 
 
 # ----- AI REQUESTS ----- #
@@ -142,6 +174,11 @@ def limit_ai_requests(user: UserDep) -> None:
 
 
 AILimit = Depends(limit_ai_requests)
-RegistrationLimit = Depends(limit_registrations)
 
-ALL_LIMITERS = (failed_logins, registrations, ai_requests_short, ai_requests_daily)
+ALL_LIMITERS = (
+    failed_logins,
+    registrations,
+    registrations_per_ip,
+    ai_requests_short,
+    ai_requests_daily,
+)
