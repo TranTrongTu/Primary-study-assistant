@@ -45,6 +45,16 @@ class SlidingWindowLimiter:
             return self.window_seconds
         return max(events[0] + self.window_seconds - self._clock(), 1)
 
+    def wait_for(self, key: str, count: int) -> float | None:
+        """Seconds until `key` may act `count` more times, or None when it may now."""
+        events = self._recent(key)
+        too_many = len(events) + count - self._limit()
+        if too_many <= 0:
+            return None
+        if too_many > len(events):  # more than the whole window allows
+            return self.window_seconds
+        return max(events[too_many - 1] + self.window_seconds - self._clock(), 1)
+
     def record(self, key: str) -> None:
         self._recent(key).append(self._clock())
         if len(self._events) > _MAX_KEYS:
@@ -174,6 +184,26 @@ def limit_ai_requests(user: UserDep) -> None:
 
 
 AILimit = Depends(limit_ai_requests)
+
+
+def charge_ai_requests(user_id: str, count: int) -> None:
+    """Counts `count` more AI requests for a route that makes several, all or none."""
+    if count <= 0:
+        return
+    for limiter, message in (
+        (ai_requests_short, "This file needs more AI requests than you have left now."),
+        (
+            ai_requests_daily,
+            "This file needs more AI requests than you have left today.",
+        ),
+    ):
+        wait = limiter.wait_for(user_id, count)
+        if wait is not None:
+            raise _too_many(wait, message)
+    for _ in range(count):
+        ai_requests_short.record(user_id)
+        ai_requests_daily.record(user_id)
+
 
 ALL_LIMITERS = (
     failed_logins,

@@ -13,6 +13,8 @@ The frontend runs on Vercel, the API on Render (free tier) and the database on N
 ## Features
 
 - **Chat over your documents.** Upload PDFs, images or text files; text is extracted (images are captioned by a vision model), chunked and embedded. Questions are answered from the retrieved chunks.
+- **Scanned PDFs.** Pages without a text layer (a scan or a photo of a textbook page) are read by the vision model, page by page, at most 10 scanned pages per file.
+- **Voice.** Children can speak a question instead of typing it, and listen to an answer read aloud in Vietnamese. Both use the browser's own speech features (Web Speech API), so they cost no server time or AI quota; in Chrome the recorded speech is sent to Google's speech service. The microphone button is hidden where the browser has no speech recognition (Firefox).
 - **Hybrid retrieval.** Vector similarity (pgvector) and keyword similarity (pg_trgm) results are fused with Reciprocal Rank Fusion (RRF).
 - **Flashcards and exercises.** LLM-generated flashcards and exercises, with LLM grading and cross-validation of the grading.
 - **Progress tracking.** Daily check-ins, login streaks and LLM-written study assessments.
@@ -82,7 +84,7 @@ python -m scripts.generation_eval --agreement           # judge against those la
 | Failed logins | 5 per email per 15 minutes |
 | New accounts | 10 per address per hour, 20 per hour for all users together |
 | Requests that call a model | 20 per user per 10 minutes, 150 per day |
-| Uploads / PDF pages / text per file / prompt length | 10 MB / 30 pages / 150,000 characters / 2000 characters |
+| Uploads / PDF pages / scanned PDF pages / text per file / prompt length | 10 MB / 30 pages / 10 pages / 150,000 characters / 2000 characters |
 
 - Passwords are hashed with Argon2 and need at least 8 characters. Data access is scoped to the signed-in user.
 - Responses never carry SQL, provider error text or model output from a failed request.

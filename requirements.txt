@@ -20,6 +20,7 @@ google-api-core>=2.15.0
 protobuf>=4.25.0
 ollama
 pypdf
+pillow # lets pypdf read the page images of scanned PDFs
 pgvector
 langchain-text-splitters
 

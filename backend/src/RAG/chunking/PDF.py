@@ -1,10 +1,13 @@
 import asyncio
+import io
 
 from fastapi import UploadFile
-from pypdf import PdfReader
+from pypdf import PageObject, PdfReader
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import Headers
 
-from backend.src.core.ai_api import GlobalAPI
+from backend.src.core import rate_limit
+from backend.src.core.ai_api import PAGE_PROMPT, GlobalAPI
 from backend.src.core.config import settings
 from backend.src.exceptions.core import ExceptionRequestValidation_400
 from backend.src.models_schema.document.document import Document
@@ -25,6 +28,66 @@ from backend.src.RAG.chunking.base import (
     gather_or_cancel,
     smart_splitter,
 )
+
+
+# Larger scans are shrunk: the text stays readable and the request stays small
+MAX_SCAN_SIDE = 1600
+
+
+def has_images(page: PageObject) -> bool:
+    """Whether the page holds an image, without decoding any."""
+    try:
+        return len(page.images) > 0
+    except Exception:  # broken resources: treated as a page without images
+        return False
+
+
+def largest_image_pixels(page: PageObject) -> int:
+    """Width x height of the largest image drawn directly on the page, read from its
+    dictionary so nothing is decoded."""
+    try:
+        xobjects = page["/Resources"].get_object().get("/XObject")
+        if xobjects is None:
+            return 0
+        sizes = [
+            int(xobject.get("/Width", 0)) * int(xobject.get("/Height", 0))
+            for xobject in (ref.get_object() for ref in xobjects.get_object().values())
+            if xobject.get("/Subtype") == "/Image"
+        ]
+    except Exception:
+        return 0
+    return max(sizes, default=0)
+
+
+def page_image(page: PageObject) -> bytes | None:
+    """The largest image of a page as a JPEG, or None when the page has none."""
+    if largest_image_pixels(page) > settings.MAX_SCAN_PIXELS:
+        raise ExceptionRequestValidation_400(
+            "A page image of the PDF is too large. Please scan at a lower resolution."
+        )
+    try:
+        images = [image.image for image in page.images if image.image is not None]
+    except Exception:  # an image pypdf cannot decode: the page is skipped
+        return None
+    if not images:
+        return None
+
+    image = max(images, key=lambda picture: picture.width * picture.height)
+    image = image.convert("RGB")
+    image.thumbnail((MAX_SCAN_SIDE, MAX_SCAN_SIDE))
+    output = io.BytesIO()
+    image.save(output, format="JPEG", quality=85)
+    return output.getvalue()
+
+
+async def read_scanned_page(image: bytes) -> str:
+    """Text of a scanned page, read by the configured vision model."""
+    upload = UploadFile(
+        file=io.BytesIO(image),
+        filename="page.jpg",
+        headers=Headers({"content-type": "image/jpeg"}),
+    )
+    return await GlobalAPI.caption_image(upload, PAGE_PROMPT)
 
 
 class PdfExtractor(DocumentExtractor):
@@ -53,9 +116,10 @@ class PdfExtractor(DocumentExtractor):
         subject_type_overwrite: bool,
     ) -> DocumentAnalysis | None:
 
-        def process():
+        def read_pages() -> tuple[dict[int, str], dict[int, bytes]]:
             """
-            Processes the PDF, returning prepared chunks, chunks' metadata and raw text
+            The text of each page, and an image of each page that has no text: a scan
+            or a photo of a book page, which is read by the vision model instead.
             """
             reader = PdfReader(file.file)
 
@@ -66,35 +130,77 @@ class PdfExtractor(DocumentExtractor):
                     f"{settings.MAX_PDF_PAGES}: please upload the lessons you need."
                 )
 
-            # Staging data
+            texts: dict[int, str] = {}
+            scanned_pages = []
+            for page_num, page in enumerate(reader.pages):
+                page_text = page.extract_text() or ""
+                # Almost no text but an image: a scan, maybe with a watermark line
+                if len(page_text.strip()) < settings.MIN_PAGE_TEXT_CHARS and has_images(
+                    page
+                ):
+                    scanned_pages.append(page_num)
+                elif page_text.strip():
+                    texts[page_num] = page_text
+            check_document_length("\n".join(texts.values()))
+
+            # Counted before any image is decoded
+            if len(scanned_pages) > settings.MAX_OCR_PAGES:
+                raise ExceptionRequestValidation_400(
+                    f"The PDF has {len(scanned_pages)} scanned pages. At most "
+                    f"{settings.MAX_OCR_PAGES} can be read: please upload fewer pages."
+                )
+
+            scans: dict[int, bytes] = {}
+            for page_num in scanned_pages:
+                image = page_image(reader.pages[page_num])
+                if image is not None:
+                    scans[page_num] = image
+            return texts, scans
+
+        texts, scans = await asyncio.to_thread(read_pages)
+
+        if scans:
+            # One vision request per page; the upload itself already counted one
+            rate_limit.charge_ai_requests(str(user.id), len(scans) - 1)
+
+            semaphore = asyncio.Semaphore(settings.MAX_CONCURRENT_LLM_CALLS)
+
+            async def read_limited(image: bytes) -> str:
+                async with semaphore:
+                    return await read_scanned_page(image)
+
+            # A failed page fails the upload and stops the pages still waiting
+            read_texts = await gather_or_cancel(
+                *(read_limited(image) for image in scans.values())
+            )
+            texts.update(zip(scans, read_texts))
+            check_document_length("\n".join(texts.values()))
+
+        if not any(page_text.strip() for page_text in texts.values()):
+            raise ExceptionRequestValidation_400("No text could be read from this PDF.")
+
+        def process():
+            """
+            Splits the pages into chunks, returning prepared chunks, chunks' metadata
+            and raw text
+            """
             prepared_chunks: list[str] = []
             chunk_metadata = []
             text_list = []
-
-            # Iterating over document pages
             chunk_index = 0
 
-            for page_num, page_contents in enumerate(reader.pages):
-                page_text = page_contents.extract_text()
-
-                if not page_text or len(page_text.strip()) == 0:
+            for page_num in sorted(texts):
+                page_text = texts[page_num]
+                if not page_text.strip():
                     continue
-
-                # Appending text
                 text_list.append(page_text)
-                check_document_length("\n".join(text_list))
 
-                # Chopping text in 1 page into chunks
-                split_chunks = smart_splitter.split_text(page_text)
-
-                for chunk_text in split_chunks:
+                for chunk_text in smart_splitter.split_text(page_text):
                     # Adding metadata to chunk
                     embedding_content = (
                         f"Source: {DocumentType.PDF.value} file {document.name}, page {page_num + document.page_starts_at}:\n"
                         + chunk_text
                     )
-
-                    # Preparing chunks
                     prepared_chunks.append(embedding_content)
                     chunk_metadata.append(
                         {
@@ -103,12 +209,9 @@ class PdfExtractor(DocumentExtractor):
                             "index": chunk_index,
                         }
                     )
-
                     chunk_index += 1
 
-            text = "\n".join(text_list)
-
-            return prepared_chunks, chunk_metadata, text
+            return prepared_chunks, chunk_metadata, "\n".join(text_list)
 
         prepared_chunks, chunk_metadata, text = await asyncio.to_thread(process)
 

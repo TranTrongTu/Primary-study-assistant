@@ -70,6 +70,19 @@ CLOUDFLARE_HEADERS = {
 # ----- MODEL CALLS ----- #
 
 
+# For a photo or a drawing that a pupil uploads
+IMAGE_PROMPT = (
+    "Extract all readable text from this image exactly as written.\n"
+    "Then, describe the layout, charts, figures, subjects, and any data points in exhaustive detail."
+)
+# For a scanned page of a PDF: the text is what the chat must find later
+PAGE_PROMPT = (
+    "Transcribe all text on this page exactly as written, in reading order, in its "
+    "original language. Write formulas in LaTeX. Describe a figure or a table in one "
+    "short line only. Output only the transcription."
+)
+
+
 class API(ABC):
     @classmethod
     async def wrapper(cls, func: FunctionType) -> Any:
@@ -96,9 +109,9 @@ class API(ABC):
 
     @classmethod
     @abstractmethod
-    async def caption_image(cls, file: UploadFile) -> str:
+    async def caption_image(cls, file: UploadFile, prompt: str = IMAGE_PROMPT) -> str:
         """
-        Generates a detailed description of the image.
+        Reads the image as `prompt` asks: a detailed description by default.
         """
         pass
 
@@ -174,13 +187,13 @@ class GoogleAPI(API):
         return embeddings
 
     @classmethod
-    async def caption_image(cls, file: UploadFile) -> str:
+    async def caption_image(cls, file: UploadFile, prompt: str = IMAGE_PROMPT) -> str:
         # Extracting information from the image
         image_bytes = await file.read()
         content_type = file.content_type
 
         async def call_api(model: str) -> Any:
-            prompt_text = "Extract all readable text from this image exactly as written.\nThen, describe the layout, charts, figures, subjects, and any data points in exhaustive detail."
+            prompt_text = prompt
 
             image_part = genai.types.Part.from_bytes(
                 data=image_bytes,
@@ -334,19 +347,17 @@ class OllamaAPI(API):
         return await cls.wrapper(call_api)
 
     @classmethod
-    async def caption_image(cls, file: UploadFile) -> str:
+    async def caption_image(cls, file: UploadFile, prompt: str = IMAGE_PROMPT) -> str:
         # Extracting information from the image
         image_bytes = await file.read()
 
         async def call_api() -> str:
-            prompt_text = "Extract all readable text from this image exactly as written.\nThen, describe the layout, charts, figures, subjects, and any data points in exhaustive detail."
-
             # Reads the image using the model
             response = await OLLAMA_CLIENT.generate(
                 model=settings.VISION_MODEL_OLLAMA,
-                prompt=prompt_text,
+                prompt=prompt,
                 images=[image_bytes],
-                options={"num_ctx": 8192},
+                options={"num_ctx": 8192, "num_predict": settings.CAPTION_MAX_TOKENS},
             )
 
             result_text = response.get("response")
@@ -489,7 +500,7 @@ class CloudFlareAPI(API):
         return await cls.wrapper(call_api)
 
     @classmethod
-    async def caption_image(cls, file: UploadFile) -> str:
+    async def caption_image(cls, file: UploadFile, prompt: str = IMAGE_PROMPT) -> str:
         # Extracting information from the image
         image_bytes = await file.read()
 
@@ -497,18 +508,19 @@ class CloudFlareAPI(API):
             base64_image = base64.b64encode(image_bytes).decode("utf-8")
 
             system_prompt = (
-                "You are an expert AI vision assistant specialized in OCR, document transcription, "
-                "and detailed visual analysis. Extract text exactly as written and describe layouts, "
-                "data points, charts, and visual elements with exhaustive precision."
+                "You are an expert AI vision assistant specialized in OCR and document "
+                "transcription. Extract text exactly as written and follow the user's "
+                "instructions precisely."
             )
-            prompt_text = "Extract all readable text from this image exactly as written.\nThen, describe the layout, charts, figures, subjects, and any data points in exhaustive detail."
 
             json_data = {
                 "messages": [
                     {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": prompt_text},
+                    {"role": "user", "content": prompt},
                 ],
                 "image": base64_image,
+                # Without it Workers AI stops after a few hundred tokens: half a page
+                "max_tokens": settings.CAPTION_MAX_TOKENS,
             }
 
             async with httpx.AsyncClient(timeout=30.0) as client:
@@ -571,12 +583,13 @@ class OpenAICompatibleAPI(API):
         )
 
     @classmethod
-    async def caption_image(cls, file: UploadFile) -> str:
+    async def caption_image(cls, file: UploadFile, prompt: str = IMAGE_PROMPT) -> str:
         return await openai_compatible_client().describe_image(
-            "Extract all readable text from this image exactly as written.\nThen, describe the layout, charts, figures, subjects, and any data points in exhaustive detail.",
+            prompt,
             await file.read(),
             file.content_type,
             settings.OPENAI_COMPATIBLE_VISION_MODEL,
+            max_tokens=settings.CAPTION_MAX_TOKENS,
         )
 
     @classmethod
@@ -617,8 +630,10 @@ class GlobalAPI:
         return vectors
 
     @classmethod
-    async def caption_image(cls, file: UploadFile) -> str:
-        return await cls.models[settings.MODEL_IN_USE_CAPTION_IMAGE].caption_image(file)
+    async def caption_image(cls, file: UploadFile, prompt: str = IMAGE_PROMPT) -> str:
+        return await cls.models[settings.MODEL_IN_USE_CAPTION_IMAGE].caption_image(
+            file, prompt
+        )
 
     @classmethod
     async def generate_chat(cls, prompt: str) -> str:

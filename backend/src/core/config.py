@@ -122,6 +122,13 @@ class Settings(BaseSettings):
     RATE_LIMIT_AI_REQUESTS_PER_DAY: int = 150  # per user
     MAX_UPLOAD_BYTES: int = 10 * 1024 * 1024
     MAX_PDF_PAGES: int = 30
+    MAX_OCR_PAGES: int = 10  # scanned pages read by the vision model, per file
+    # A page with less extracted text than this and an image is treated as a scan:
+    # scanning apps add a line such as "Scanned with CamScanner" to every page
+    MIN_PAGE_TEXT_CHARS: int = 50
+    # Larger page images are refused before they are decoded (memory)
+    MAX_SCAN_PIXELS: int = 40_000_000
+    CAPTION_MAX_TOKENS: int = 2048
     # Header in which the proxy in front of the API puts the visitor's address.
     # Render sits behind Cloudflare, which overwrites whatever a client sends in it.
     CLIENT_IP_HEADER: str = "cf-connecting-ip"

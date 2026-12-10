@@ -2,6 +2,9 @@ import React, { useRef, useEffect } from "react";
 import { StairsLoader } from "../../../components/StairsLoader";
 import { MessageBubble } from "./MessageBubble";
 import ErrorBanner from "../../../components/ErrorBanner";
+import { Microphone, StopCircle } from "@phosphor-icons/react";
+import { useSpeechInput } from "../hooks/useSpeechInput";
+import { stopSpeaking } from "../../../utils/speech";
 
 import { useTheme } from "../../../components/theme/ThemeWrapper"; 
 
@@ -9,12 +12,31 @@ export const ChatArea = ({ messages, isLoading, promptText, setPromptText, onSen
   const messagesEndRef = useRef(null);
   const { isNight } = useTheme(); // <--- Kéo trạng thái Ngày/Đêm từ ThemeWrapper
 
+  // What was typed before speaking: the spoken words are added after it
+  const typedBeforeSpeaking = useRef("");
+  const speech = useSpeechInput((spoken) => {
+    const typed = typedBeforeSpeaking.current;
+    setPromptText(typed ? `${typed} ${spoken}` : spoken);
+  });
+
+  const toggleListening = () => {
+    if (speech.listening) {
+      speech.stop();
+      return;
+    }
+    stopSpeaking(); // the microphone would hear the answer being read
+    typedBeforeSpeaking.current = promptText.trim();
+    speech.start();
+  };
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isLoading]);
 
   const handleSubmit = (e) => {
     e.preventDefault(); 
+    // stop() would still deliver the last words and put the sent question back
+    if (speech.listening) speech.cancel();
     onSend();
   };
 
@@ -78,7 +100,11 @@ export const ChatArea = ({ messages, isLoading, promptText, setPromptText, onSen
         )}
       </div>
 
-      <ErrorBanner error={error} onDismiss={onClearError} className="mb-3 w-full max-w-3xl" />
+      <ErrorBanner
+        error={error ?? speech.error}
+        onDismiss={error ? onClearError : speech.clearError}
+        className="mb-3 w-full max-w-3xl"
+      />
 
       {/* Khung nhập liệu (Tự động đổi nền tối/chữ trắng vào ban đêm) */}
       <form onSubmit={handleSubmit} className="relative w-full max-w-3xl mx-auto flex items-center">
@@ -86,14 +112,30 @@ export const ChatArea = ({ messages, isLoading, promptText, setPromptText, onSen
           type="text" 
           value={promptText} 
           onChange={(e) => setPromptText(e.target.value)}
-          placeholder="Nhập câu hỏi..."
+          placeholder={speech.listening ? "Cú Mèo đang nghe bé nói..." : "Nhập câu hỏi..."}
           disabled={isLoading}
-          className={`w-full rounded-full border px-6 py-4 text-[1.1rem] shadow-lg outline-none transition-colors duration-300 ${
+          // Typing while listening would be replaced by the next spoken words
+          readOnly={speech.listening}
+          className={`w-full rounded-full border py-4 pl-6 ${speech.supported ? "pr-32" : "pr-20"} text-[1.1rem] shadow-lg outline-none transition-colors duration-300 ${
             isNight 
               ? "bg-gray-800/90 border-gray-600 text-gray-100 placeholder-gray-400 focus:border-[#4ecdc4]" 
               : "bg-white/90 border-gray-200 text-gray-800 placeholder-gray-500 focus:border-[#4ecdc4]"
           }`} 
         />
+        {speech.supported && (
+          <button
+            type="button"
+            onClick={toggleListening}
+            disabled={isLoading}
+            aria-label={speech.listening ? "Dừng nghe" : "Nói câu hỏi"}
+            title={speech.listening ? "Dừng nghe" : "Nói câu hỏi"}
+            className={`absolute right-[4.5rem] rounded-full p-3 text-white transition hover:scale-110 active:scale-95 disabled:opacity-50 ${
+              speech.listening ? "animate-pulse bg-red-500" : "bg-purple-500"
+            }`}
+          >
+            {speech.listening ? <StopCircle size={22} weight="fill" /> : <Microphone size={22} weight="fill" />}
+          </button>
+        )}
         <button 
           type="submit" 
           disabled={isLoading || !promptText.trim()} 
