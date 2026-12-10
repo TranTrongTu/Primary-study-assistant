@@ -1,9 +1,26 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { SpeakerHigh, StopCircle } from '@phosphor-icons/react';
+import { canSpeak, speak, stopSpeaking, toSpeakableText } from '../../../utils/speech';
 import { SmartContent } from "../../../components/SmartContent";
 
 
 export const MessageBubble = ({ role, content, isNight }) => {
   const isUser = role === "user";
+  const [speaking, setSpeaking] = useState(false);
+  const speakingRef = useRef(false);
+  speakingRef.current = speaking;
+
+  // Leaving the chat stops the reading
+  useEffect(() => () => { if (speakingRef.current) stopSpeaking(); }, []);
+
+  const toggleSpeaking = () => {
+    if (speaking) {
+      stopSpeaking();
+      setSpeaking(false);
+      return;
+    }
+    setSpeaking(speak(toSpeakableText(content), { onEnd: () => setSpeaking(false) }));
+  };
 
   return (
     <div className={`flex items-end gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500 ${isUser ? "flex-row-reverse" : "flex-row"}`}>
@@ -32,6 +49,21 @@ export const MessageBubble = ({ role, content, isNight }) => {
               : "rounded-tl-none border-gray-100 bg-white text-gray-700 shadow-[0_8px_0_0_rgba(0,0,0,0.05)]")
       }`}>
         <SmartContent>{content}</SmartContent>
+
+        {!isUser && canSpeak() && (
+          <button
+            type="button"
+            onClick={toggleSpeaking}
+            aria-label={speaking ? "Dừng đọc" : "Đọc to câu trả lời"}
+            title={speaking ? "Dừng đọc" : "Đọc to câu trả lời"}
+            className={`mt-2 flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold transition ${
+              isNight ? "bg-gray-700 text-gray-200 hover:bg-gray-600" : "bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
+            }`}
+          >
+            {speaking ? <StopCircle size={18} weight="fill" /> : <SpeakerHigh size={18} weight="fill" />}
+            {speaking ? "Dừng" : "Nghe"}
+          </button>
+        )}
         
         {/* Cái đuôi nhọn của bong bóng chat - Cần đổi màu nền khớp với khung */}
         <div className={`absolute bottom-0 h-4 w-4 ${
