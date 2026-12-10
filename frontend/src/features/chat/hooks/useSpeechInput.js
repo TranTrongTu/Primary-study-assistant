@@ -37,6 +37,8 @@ export const useSpeechInput = (onText) => {
     recognition.maxAlternatives = 1
 
     recognition.onresult = (event) => {
+      // A result that arrives after cancel() (the question was already sent) is dropped
+      if (recognitionRef.current !== recognition) return
       const text = Array.from(event.results)
         .map((result) => result[0].transcript)
         .join('')
@@ -50,7 +52,7 @@ export const useSpeechInput = (onText) => {
       })
     }
     recognition.onend = () => {
-      recognitionRef.current = null
+      if (recognitionRef.current === recognition) recognitionRef.current = null
       setListening(false)
     }
 
@@ -60,8 +62,16 @@ export const useSpeechInput = (onText) => {
     recognition.start()
   }, [Recognition])
 
+  // Stops and still delivers the last words
   const stop = useCallback(() => recognitionRef.current?.stop(), [])
+  // Stops and drops anything still on its way
+  const cancel = useCallback(() => {
+    const recognition = recognitionRef.current
+    recognitionRef.current = null
+    recognition?.abort()
+    setListening(false)
+  }, [])
   const clearError = useCallback(() => setError(null), [])
 
-  return { supported: Boolean(Recognition), listening, error, clearError, start, stop }
+  return { supported: Boolean(Recognition), listening, error, clearError, start, stop, cancel }
 }

@@ -49,6 +49,23 @@ describe('ChatArea voice input', () => {
     expect(setPromptText).toHaveBeenLastCalledWith('Cho em hỏi con mèo tên gì')
   })
 
+  it('does not put the question back after it was sent while listening', () => {
+    vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
+    const setPromptText = vi.fn()
+    const onSend = vi.fn()
+    renderChat({ promptText: 'con mèo', setPromptText, onSend })
+
+    fireEvent.click(screen.getByLabelText('Nói câu hỏi'))
+    const recognition = FakeRecognition.last
+    fireEvent.submit(screen.getByPlaceholderText(/đang nghe/).closest('form'))
+    setPromptText.mockClear()
+    act(() => recognition.say('con mèo'))
+
+    expect(onSend).toHaveBeenCalled()
+    expect(recognition.abort).toHaveBeenCalled()
+    expect(setPromptText).not.toHaveBeenCalled()
+  })
+
   it('explains a refused microphone', () => {
     vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
     renderChat()

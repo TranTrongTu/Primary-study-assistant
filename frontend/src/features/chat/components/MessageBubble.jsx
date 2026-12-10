@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SpeakerHigh, StopCircle } from '@phosphor-icons/react';
-import { canSpeak, speak, stopSpeaking, toSpeakableText } from '../../../utils/speech';
+import { speak, stopSpeaking, toSpeakableText, useCanSpeakVietnamese } from '../../../utils/speech';
 import { SmartContent } from "../../../components/SmartContent";
 
 
 export const MessageBubble = ({ role, content, isNight }) => {
   const isUser = role === "user";
+  const canSpeakVietnamese = useCanSpeakVietnamese();
   const [speaking, setSpeaking] = useState(false);
   const speakingRef = useRef(false);
   speakingRef.current = speaking;
@@ -50,7 +51,7 @@ export const MessageBubble = ({ role, content, isNight }) => {
       }`}>
         <SmartContent>{content}</SmartContent>
 
-        {!isUser && canSpeak() && (
+        {!isUser && canSpeakVietnamese && (
           <button
             type="button"
             onClick={toggleSpeaking}

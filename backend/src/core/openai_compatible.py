@@ -134,7 +134,12 @@ class OpenAICompatibleClient:
         return await self._complete(body, operation)
 
     async def describe_image(
-        self, prompt: str, image: bytes, content_type: str | None, model: str
+        self,
+        prompt: str,
+        image: bytes,
+        content_type: str | None,
+        model: str,
+        max_tokens: int | None = None,
     ) -> str:
         data = base64.b64encode(image).decode()
         url = f"data:{content_type or 'image/png'};base64,{data}"
@@ -149,6 +154,8 @@ class OpenAICompatibleClient:
                 }
             ]
         }
+        if max_tokens is not None:
+            body["max_tokens"] = max_tokens
         return await self._complete(body, "caption_image", model)
 
     async def embed(

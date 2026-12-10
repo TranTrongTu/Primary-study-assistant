@@ -35,7 +35,8 @@ export const ChatArea = ({ messages, isLoading, promptText, setPromptText, onSen
 
   const handleSubmit = (e) => {
     e.preventDefault(); 
-    if (speech.listening) speech.stop();
+    // stop() would still deliver the last words and put the sent question back
+    if (speech.listening) speech.cancel();
     onSend();
   };
 
@@ -113,6 +114,8 @@ export const ChatArea = ({ messages, isLoading, promptText, setPromptText, onSen
           onChange={(e) => setPromptText(e.target.value)}
           placeholder={speech.listening ? "Cú Mèo đang nghe bé nói..." : "Nhập câu hỏi..."}
           disabled={isLoading}
+          // Typing while listening would be replaced by the next spoken words
+          readOnly={speech.listening}
           className={`w-full rounded-full border py-4 pl-6 ${speech.supported ? "pr-32" : "pr-20"} text-[1.1rem] shadow-lg outline-none transition-colors duration-300 ${
             isNight 
               ? "bg-gray-800/90 border-gray-600 text-gray-100 placeholder-gray-400 focus:border-[#4ecdc4]" 
