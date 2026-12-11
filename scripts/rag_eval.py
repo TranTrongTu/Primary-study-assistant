@@ -15,6 +15,11 @@ numbers describe the deployed retrieval and not a copy of it.
 
 Embeddings are cached in evals/retrieval/.cache (not committed), so only the first run
 calls the embedding API.
+
+With --rewrite every question first goes through the same LLM rewrite step the chat
+uses (it fixes spelling and adds missing tone marks), and the rewritten question is the
+one that is embedded and searched. The results go to separate files. It sends one
+request per question to Gemini (cached afterwards).
 """
 
 import argparse
@@ -40,6 +45,9 @@ QUESTIONS_FILE = EVAL_DIR / "questions.json"
 CACHE_FILE = EVAL_DIR / ".cache" / "embeddings.json"
 RESULTS_JSON = EVAL_DIR / "results.json"
 RESULTS_MD = EVAL_DIR / "RESULTS.md"
+REWRITE_RESULTS_JSON = EVAL_DIR / "results_rewrite.json"
+REWRITE_RESULTS_MD = EVAL_DIR / "RESULTS_REWRITE.md"
+REWRITE_CACHE_FILE = EVAL_DIR / ".cache" / "rewrites.json"
 
 # The app passes five chunks to the LLM (DEFAULT_N_CHUNKS_RETRIEVED), so a relevant chunk
 # ranked sixth or lower is as good as not found.
@@ -152,6 +160,44 @@ async def embed_with_cache(
     return [cache[key(text)] for text in texts]
 
 
+# ----- QUESTION REWRITING ----- #
+
+
+async def rewrite_with_cache(
+    questions: list[str],
+    rewrite: Callable[[str], Awaitable[str]],
+    version: str,
+    delay: float = 2.0,
+    cache_file: Path | None = None,
+) -> list[str]:
+    """Rewrites each question, calling the model only for the ones not seen before.
+
+    `version` names what the rewrite depends on (prompt and model): a change of it
+    makes every cached answer stale. The cache is saved after every call, so a run that
+    stops halfway keeps what it has.
+    """
+    cache_file = cache_file or REWRITE_CACHE_FILE
+
+    def key(question: str) -> str:
+        return hashlib.sha256(f"{version}\n{question}".encode()).hexdigest()
+
+    cache: dict[str, str] = {}
+    if cache_file.exists():
+        cache = json.loads(cache_file.read_text("utf-8"))
+
+    for question in dict.fromkeys(questions):
+        if key(question) in cache:
+            continue
+        cache[key(question)] = (await rewrite(question)).strip()
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(
+            json.dumps(cache, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        await asyncio.sleep(delay)
+
+    return [cache[key(question)] for question in questions]
+
+
 # ----- SCRATCH DATABASE (shared with scripts/generation_eval.py) ----- #
 
 
@@ -260,7 +306,7 @@ async def seed_corpus(
 # ----- RUN ----- #
 
 
-async def run(use_cache: bool) -> dict:
+async def run(use_cache: bool, rewrite: bool = False) -> dict:
     # Imported here so the metric helpers above can be tested without a database
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
@@ -282,6 +328,21 @@ async def run(use_cache: bool) -> dict:
                 "The phrase is probably cut by a chunk boundary: pick a shorter one."
             )
 
+    # What the search sees: the question as typed, or as the chat would rewrite it
+    searched = [question.question for question in questions]
+    if rewrite:
+        from backend.src.RAG.augmentation.prompts_formatting.base_prompts import (
+            PROMPT_REWRITE_BASE_PROMPT,
+        )
+        from backend.src.RAG.retrieval.prompt_rewrite import rewrite_prompt
+
+        version = hashlib.sha256(
+            f"{settings.MODEL_IN_USE_REWRITE_PROMPT}\n{PROMPT_REWRITE_BASE_PROMPT}".encode()
+        ).hexdigest()
+        searched = await rewrite_with_cache(
+            searched, lambda text: rewrite_prompt(text, ""), version
+        )
+
     chunk_vectors = await embed_with_cache(
         [text_to_embed(name, chunk_text) for name, _, chunk_text in chunks],
         GlobalAPI.mass_embed,
@@ -289,7 +350,7 @@ async def run(use_cache: bool) -> dict:
         use_cache,
     )
     question_vectors = await embed_with_cache(
-        [question.question for question in questions],
+        searched,
         GlobalAPI.mass_embed,
         model_name,
         use_cache,
@@ -301,11 +362,9 @@ async def run(use_cache: bool) -> dict:
             _, interaction = await seed_corpus(session, corpus, chunks, chunk_vectors)
 
             # document_id=None: search every document of the conversation, the default in chat
-            for question, vector in zip(questions, question_vectors):
+            for question, text, vector in zip(questions, searched, question_vectors):
                 by_vector = await vector_search(session, interaction, vector, None)
-                by_keyword = await keyword_search(
-                    session, interaction, question.question, None
-                )
+                by_keyword = await keyword_search(session, interaction, text, None)
                 rankings = {
                     "vector": by_vector,
                     "keyword": by_keyword,
@@ -326,6 +385,7 @@ async def run(use_cache: bool) -> dict:
         "documents": len(corpus),
         "chunks": len(chunks),
         "cutoff": CUTOFF,
+        "rewrite": rewrite,
         "methods": {
             method: summarise_by_category(questions, method_ranks)
             for method, method_ranks in ranks.items()
@@ -334,6 +394,7 @@ async def run(use_cache: bool) -> dict:
             {
                 "category": question.category,
                 "question": question.question,
+                "searched": searched[index],
                 **{method: ranks[method][index] for method in ranks},
             }
             for index, question in enumerate(questions)
@@ -350,7 +411,16 @@ def render_markdown(results: dict) -> str:
     lines = [
         "# Retrieval evaluation results",
         "",
-        "Generated by `python -m scripts.rag_eval`. Do not edit by hand.",
+        "Generated by `python -m scripts.rag_eval"
+        + (" --rewrite" if results.get("rewrite") else "")
+        + "`. Do not edit by hand.",
+        "",
+        (
+            "Every question was rewritten by the chat's LLM rewrite step before it was "
+            "embedded and searched."
+            if results.get("rewrite")
+            else "The questions were searched as typed, without the chat's rewrite step."
+        ),
         "",
         f"- Corpus: {results['documents']} documents, {results['chunks']} chunks "
         f"(chunk size {results['chunk_size']}, overlap {results['chunk_overlap']})",
@@ -385,9 +455,10 @@ def render_markdown(results: dict) -> str:
     ]
     for row in results["per_question"]:
         cells = [str(row[method] or "-") for method in ("vector", "keyword", "hybrid")]
-        lines.append(
-            f"| {row['category']} | {row['question']} | " + " | ".join(cells) + " |"
-        )
+        shown = row["question"]
+        if results.get("rewrite") and row.get("searched") != shown:
+            shown += f" → {row['searched']}"
+        lines.append(f"| {row['category']} | {shown} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 
@@ -399,17 +470,24 @@ def main() -> None:
     parser.add_argument(
         "--no-write", action="store_true", help="print only, keep the result files"
     )
+    parser.add_argument(
+        "--rewrite",
+        action="store_true",
+        help="rewrite each question with the chat's LLM step first (one Gemini request each)",
+    )
     args = parser.parse_args()
 
-    results = asyncio.run(run(use_cache=not args.no_cache))
+    results = asyncio.run(run(use_cache=not args.no_cache, rewrite=args.rewrite))
     report = render_markdown(results)
     print(report)
 
     if not args.no_write:
-        RESULTS_JSON.write_text(
+        json_file = REWRITE_RESULTS_JSON if args.rewrite else RESULTS_JSON
+        md_file = REWRITE_RESULTS_MD if args.rewrite else RESULTS_MD
+        json_file.write_text(
             json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
-        RESULTS_MD.write_text(report, encoding="utf-8")
+        md_file.write_text(report, encoding="utf-8")
 
 
 if __name__ == "__main__":
