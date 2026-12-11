@@ -132,6 +132,8 @@ class Settings(BaseSettings):
     # Header in which the proxy in front of the API puts the visitor's address.
     # Render sits behind Cloudflare, which overwrites whatever a client sends in it.
     CLIENT_IP_HEADER: str = "cf-connecting-ip"
+    # Bearer token for GET /metrics. Empty: the endpoint does not exist (404).
+    METRICS_TOKEN: str = ""
     RATE_LIMIT_REGISTRATIONS_PER_IP_PER_HOUR: int = 10
     MAX_DOCUMENT_CHARS: int = 150_000  # extracted text of one file
     EMBED_BATCH_SIZE: int = 50  # texts per embedding request

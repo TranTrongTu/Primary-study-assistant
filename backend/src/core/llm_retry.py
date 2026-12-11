@@ -7,6 +7,7 @@ from typing import Any, Awaitable, Callable, Protocol
 
 from google.genai import errors
 
+from backend.src.core import metrics
 from backend.src.core.config import settings
 from backend.src.core.llm_failures import (
     Failure,
@@ -189,6 +190,15 @@ def _log_call(
     the answer or the provider's error text: they hold what students wrote.
     """
     input_tokens, output_tokens = _tokens(response)
+    metrics.record_llm_call(
+        provider,
+        operation,
+        model,
+        outcome,
+        time.monotonic() - started,
+        input_tokens,
+        output_tokens,
+    )
     logger.log(
         logging.INFO if outcome == "ok" else logging.WARNING,
         "llm_call provider=%s operation=%s model=%s attempt=%d outcome=%s code=%s "
