@@ -152,8 +152,6 @@ opentelemetry-sdk==1.45.2
     #   opentelemetry-exporter-otlp-proto-http
 opentelemetry-semantic-conventions==0.66b2
     # via opentelemetry-sdk
-orjson==3.13.0 ; platform_python_implementation != 'PyPy'
-    # via langsmith
 packaging==26.3
     # via
     #   langchain-core
@@ -303,3 +301,6 @@ xxhash==4.1.0
     # via langsmith
 zstandard==0.25.0
     # via langsmith
+
+# The following packages were excluded from the output:
+# orjson

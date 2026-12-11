@@ -17,9 +17,20 @@ cd "$(dirname "$0")/.."
 
 HINT="sh scripts/compile-locks.sh"
 
+# orjson is left out on purpose. Four memory-safety advisories (PYSEC-2026-4403 to 4406,
+# published 2026-12-08/10, no fixed release) apply to it. The app never imports it: it
+# is only pulled in by langsmith, which langchain-core installs, and langsmith works
+# without it (the whole test suite passes with orjson removed). Because it is not in the
+# locks, they must be installed with `pip install --no-deps` (see the Dockerfile and CI);
+# otherwise pip would add it back as langsmith's dependency.
+# When orjson has a fixed release, delete this variable and its two uses, and install
+# without --no-deps again.
+SKIP="--no-emit-package orjson"
+
 uv pip compile requirements.txt \
     --universal --python-version 3.14 \
     --custom-compile-command "$HINT" \
+    $SKIP \
     --output-file requirements.lock "$@"
 
 # Dev tools are resolved against the runtime pins, so installing them can never
@@ -28,4 +39,5 @@ uv pip compile requirements-dev.txt \
     --universal --python-version 3.14 \
     --constraints requirements.lock \
     --custom-compile-command "$HINT" \
+    $SKIP \
     --output-file requirements-dev.lock "$@"

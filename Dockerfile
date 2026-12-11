@@ -28,12 +28,14 @@ RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.lock /tmp/requirements.lock
-RUN pip install -r /tmp/requirements.lock
+# --no-deps: the locks are fully pinned, and without it pip adds orjson back (see
+# scripts/compile-locks.sh)
+RUN pip install --no-deps -r /tmp/requirements.lock
 
 # ---- dev-venv: runtime deps + pinned dev tools (debugpy, pytest, locust) ----
 FROM builder AS dev-venv
 COPY requirements-dev.lock /tmp/requirements-dev.lock
-RUN pip install -r /tmp/requirements-dev.lock
+RUN pip install --no-deps -r /tmp/requirements-dev.lock
 
 # ---- runtime-venv: the runtime image does not need pip ----
 FROM builder AS runtime-venv
