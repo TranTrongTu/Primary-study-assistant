@@ -47,12 +47,28 @@ Four variants were scored (word similarity, unaccent, both, and the strict form 
 
 - **It is small.** With 32 questions, one question is 3 percentage points. The numbers show direction, not a precise score.
 - **The variant was chosen on the same questions it is reported on.** There is no held-out set, so the improvement is probably somewhat optimistic.
-- **Retrieval only.** It does not judge the generated answer, and it skips the LLM step that rewrites a follow-up question using the conversation history.
+- **Retrieval only.** It does not judge the generated answer. The default run also skips the LLM step that rewrites the question before the search; `--rewrite` includes it (next section), without any conversation history.
 - **Text files only.** PDF and image uploads go through other extractors.
+
+## With the rewrite step (`--rewrite`)
+
+The chat does not search with what the pupil typed. It first asks an LLM to rewrite the question ("fix spelling, expand kid-friendly terms"), and that rewritten text is embedded and used for the keyword search. `python -m scripts.rag_eval --rewrite` does the same for every question (one Gemini request each, cached) and writes [RESULTS_REWRITE.md](RESULTS_REWRITE.md).
+
+| Method | hit@1 | hit@5 | MRR | hit@5, no diacritics |
+|---|---|---|---|---|
+| vector | 0.88 | 1.00 | 0.94 | 1.00 |
+| keyword | 0.50 | 0.91 | 0.67 | 0.78 |
+| hybrid | 0.75 | 1.00 | 0.86 | 1.00 |
+
+Compared with searching the question as typed (hybrid hit@5 0.91, MRR 0.82, no diacritics 0.67):
+
+- **The weakness below is mostly absent in the app.** The rewrite puts the tone marks back ("ngo quyen xung vuong nam nao" becomes "Ngô Quyền xưng vương năm nào"), so the embedding model sees ordinary Vietnamese. Hybrid finds the lesson for all nine no-diacritics questions.
+- **The rewrite also lengthens and sometimes invents.** It added "Ngữ văn lớp 8" and the names "Lý Thái Tổ", "Hoa Lư" and "Đại La" to a question that contained none of them. That hurts keyword search (hit@1 0.50, MRR 0.67) and would send a wrong premise to the search if the invented fact were wrong. Hybrid still wins because the vector side improves (hit@1 0.62 to 0.88).
+- **One run of a non-deterministic model, 32 questions.** Treat the difference as direction, not as a score.
 
 ## Known weaknesses left open
 
-- **Hybrid is now below keyword search alone on questions without diacritics** (0.67 against 0.89). The embedding model does poorly on such text (0.44), and RRF gives both lists equal weight, so the weak list pulls good keyword results down.
+- **Without the rewrite, hybrid is below keyword search alone on questions without diacritics** (0.67 against 0.89). The embedding model does poorly on such text (0.44), and RRF gives both lists equal weight, so the weak list pulls good keyword results down. The app's rewrite step hides this (previous section), at the price of one LLM request per question.
 - **RRF can drop a chunk that one method ranked first.** With k = 60, a chunk ranked sixth in both lists outscores a chunk ranked first in only one. This happens once in the current results.
 
-Both are candidates for the next change (weighting the lists, or normalising the question before embedding it), and this harness is how that change would be judged.
+Both are candidates for a later change (weighting the lists, or removing tone marks from both sides before embedding), and this harness is how that change would be judged.

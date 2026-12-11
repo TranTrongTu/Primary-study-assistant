@@ -177,3 +177,25 @@ async def test_embedding_cache_only_calls_the_api_for_new_texts(tmp_path, monkey
     assert first == [[1.0], [2.0], [1.0]]
     assert second == [[2.0], [3.0]]
     assert calls == [["a", "bb"], ["ccc"]]
+
+
+async def test_rewrites_are_cached_and_a_new_prompt_version_asks_again(tmp_path):
+    calls: list[str] = []
+
+    async def fake_rewrite(question: str) -> str:
+        calls.append(question)
+        return f" {question.upper()} "
+
+    cache = tmp_path / "rewrites.json"
+
+    async def rewrite(questions: list[str], version: str) -> list[str]:
+        return await rag_eval.rewrite_with_cache(
+            questions, fake_rewrite, version, delay=0, cache_file=cache
+        )
+
+    assert await rewrite(["a", "b", "a"], "v1") == ["A", "B", "A"]
+    assert await rewrite(["b", "c"], "v1") == ["B", "C"]
+    assert calls == ["a", "b", "c"]  # "a" and "b" were not asked again
+
+    assert await rewrite(["a"], "v2") == ["A"]  # another prompt or model: asked again
+    assert calls == ["a", "b", "c", "a"]
