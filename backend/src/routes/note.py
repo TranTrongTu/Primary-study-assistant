@@ -22,6 +22,7 @@ router = APIRouter()
     responses={
         401: Responses.RESPONSE_401_UNAUTHORIZED,
         404: Responses.RESPONSE_404_NOT_FOUND,
+        409: Responses.RESPONSE_409_CONFLICT,
     },
 )
 async def create_note(

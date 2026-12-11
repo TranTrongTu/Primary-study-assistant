@@ -13,6 +13,7 @@ export const NotebookHeader = () => {
   const {
     interactions,
     isLoading,
+    error,
     formData,
     handleFormChange,
     createInteraction,
@@ -77,6 +78,7 @@ export const NotebookHeader = () => {
             onChange={handleFormChange}
             onSubmit={handleCreateSubmit}
             isLoading={isLoading}
+            error={error}
           />
         </div>
       </div>

@@ -2,20 +2,24 @@ from datetime import datetime
 
 from pydantic import EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import func
 from sqlmodel import select
 
-from backend.src.core.security import create_token, verify_password_async
+from backend.src.core.security import (
+    DUMMY_PASSWORD_HASH,
+    create_token,
+    verify_password_async,
+)
 from backend.src.exceptions.core import ExceptionAuthentication_401
 from backend.src.models_schema.auth.auth import Token
 from backend.src.models_schema.user.user import User
-
-DUMMY_PASSWORD_HASH = "$argon2id$v=19$m=65536,t=3,p=4$G2cBxzF8vfN1DcBl8MKqhA$MeuvTNFv+5KpsyY6cxegwP1P2UbrWLq6Xyaq/S+h8v0"
 
 
 async def authenticate_user(
     session: AsyncSession, email: EmailStr, password: str
 ) -> User:
-    query = select(User).where(User.email == email)
+    # Case is ignored, like the unique index on email: at most one account matches
+    query = select(User).where(func.lower(User.email) == email.strip().lower())
     user = (await session.execute(query)).scalars().first()
 
     await session.close()

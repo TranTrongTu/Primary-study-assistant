@@ -88,6 +88,8 @@ python -m scripts.generation_eval --agreement           # judge against those la
 | New accounts | 10 per address per hour, 20 per hour for all users together |
 | Requests that call a model | 20 per user per 10 minutes, 150 per day |
 | Uploads / PDF pages / scanned PDF pages / text per file / prompt length | 10 MB / 30 pages / 10 pages / 150,000 characters / 2000 characters |
+| Stored per account | 100 interactions (deleted ones not counted), 300 notes |
+| Accounts per email | One, ignoring upper/lower case; enforced by a unique index, so two sign-ups at the same moment cannot both succeed |
 
 - Passwords are hashed with Argon2 and need at least 8 characters. Data access is scoped to the signed-in user.
 - Responses never carry SQL, provider error text or model output from a failed request.

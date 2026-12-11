@@ -1,6 +1,8 @@
 from datetime import datetime
 
 from pydantic import EmailStr
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
@@ -20,11 +22,22 @@ from backend.src.models_schema.user.user import (
 
 
 async def check_email_exists(session: AsyncSession, email: EmailStr):
-    query = select(User).where(User.email == email)
+    query = select(User).where(func.lower(User.email) == email.strip().lower())
     user = (await session.execute(query)).scalars().first()
 
     if user is not None:
         raise ExceptionTakenInfo_409("user", "email")
+
+
+async def commit_unique_email(session: AsyncSession) -> None:
+    """Commit, turning a lost race on the unique email index into the same 409."""
+    try:
+        await session.commit()
+    except IntegrityError as error:
+        await session.rollback()
+        if "uq_user_email_lower" in str(error.orig):
+            raise ExceptionTakenInfo_409("user", "email") from error
+        raise
 
 
 async def register_user(
@@ -43,7 +56,7 @@ async def register_user(
     )
 
     session.add(user)
-    await session.commit()
+    await commit_unique_email(session)
 
     return user
 
@@ -63,15 +76,13 @@ async def update_user(
 ) -> User:
     update_contents = user_update.model_dump(exclude_unset=True)
 
-    if (
-        update_contents.get("email", None)
-        and update_contents.get("email", None) != user.email
-    ):
-        await check_email_exists(session, update_contents["email"])
+    new_email = update_contents.get("email", None)
+    if new_email and new_email.lower() != user.email.lower():
+        await check_email_exists(session, new_email)
 
     user.sqlmodel_update(update_contents)
 
-    await session.commit()
+    await commit_unique_email(session)
     return user
 
 

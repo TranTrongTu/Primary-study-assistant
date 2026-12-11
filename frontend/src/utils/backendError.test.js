@@ -25,6 +25,13 @@ describe('parseBackendError', () => {
     expect(taken.message).toMatch(/đã tồn tại/)
   })
 
+  it('tells the child to delete old items when an account limit is reached', () => {
+    const parsed = parseBackendError(httpError(409, { exception_type: 'LIMIT_REACHED' }))
+
+    expect(parsed.message).toMatch(/Xóa bớt/)
+    expect(parsed.type).toBe('warning')
+  })
+
   it('never shows the raw backend text for a 500', () => {
     const parsed = parseBackendError(
       httpError(500, { message: 'IntegrityError: duplicate key value violates unique constraint' }),

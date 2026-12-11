@@ -22,6 +22,7 @@ class ExceptionType(str, Enum):
     # 409
     TAKEN_INFO = "TAKEN_INFO"
     SUBMITTED_EXERCISE = "SUBMITTED_EXERCISE"
+    LIMIT_REACHED = "LIMIT_REACHED"
 
     # 429
     RATE_LIMITED = "RATE_LIMITED"
@@ -175,6 +176,15 @@ class ExceptionSubmittedExercise_409(ExceptionCustom):
             status_code=409,
             exception_type=ExceptionType.SUBMITTED_EXERCISE,
             message="Cannot submit or answer questions in an already submitted exercise.",
+        )
+
+
+class ExceptionLimitReached_409(ExceptionCustom):
+    def __init__(self, obj: str, limit: int):
+        super().__init__(
+            status_code=409,
+            exception_type=ExceptionType.LIMIT_REACHED,
+            message=f"An account can keep at most {limit} {obj}. Delete some first.",
         )
 
 
