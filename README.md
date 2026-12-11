@@ -76,6 +76,9 @@ python -m scripts.generation_eval --agreement           # judge against those la
 - **LLM failures are told apart** (spent quota, rate limit, overload, network, timeout). Retries use exponential backoff with jitter within a time budget; a spent daily quota reaches the user as its own message. An optional fallback model can take over.
 - **One log line per model request**: provider, feature, model, attempt, outcome, latency and token counts. Never the prompt or the answer, which hold what children wrote.
 - **Provider is configuration.** Besides Gemini, Cloudflare and Ollama, any OpenAI-compatible API can be selected per task through `MODEL_IN_USE_*` (exercised against Gemini's compatible endpoint only).
+- **Prometheus metrics** at `GET /metrics`, closed (404) unless `METRICS_TOKEN` is set, then `Authorization: Bearer <token>`. Requests by route template and status, request latency, AI calls by provider, feature, model and outcome, time to an answer, and tokens. Labels hold only known values (route templates, never URLs or users), so the data cannot grow without limit. Counters live in the process and restart at zero, which Prometheus handles; they would need merging across several worker processes.
+  - Try it locally: `docker compose --profile monitoring up -d prometheus`, then open http://localhost:9090 (the compose file sets a development token; the setup was not run end to end here, only the endpoint is tested).
+  - Useful queries: share of AI calls that failed, `sum by (model, outcome) (rate(llm_calls_total[15m]))`; 95th percentile of requests, `histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket[5m])))`; the model that really answers when the first one is out of quota, `sum by (model) (increase(llm_calls_total{operation="chat",outcome="ok"}[1d]))`.
 
 ## Security and abuse limits
 

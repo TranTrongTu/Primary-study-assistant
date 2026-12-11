@@ -21,6 +21,7 @@ protobuf>=4.25.0
 ollama
 pypdf
 pillow # lets pypdf read the page images of scanned PDFs
+prometheus-client # /metrics
 pgvector
 langchain-text-splitters
 

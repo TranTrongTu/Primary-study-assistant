@@ -1,17 +1,19 @@
+import hmac
 import logging
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import (
     CORSMiddleware,
 )
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from backend.src.core import metrics
 from backend.src.core.body_limit import BodySizeLimit
 from backend.src.core.config import settings
 from backend.src.core.database import migrate_database, dispose
@@ -87,6 +89,10 @@ app.add_middleware(
     max_age=600,
 )
 
+# Added last, so it is the outermost: it counts the answers of every other layer
+# (413 from the size limit included)
+app.add_middleware(metrics.MetricsMiddleware)
+
 # ----- Exception handling ----- #
 
 app.add_exception_handler(RequestValidationError, validation_exceptions_handler)  # type: ignore
@@ -131,6 +137,21 @@ async def health(session: SessionDep):
 
     _healthy_until = time.monotonic() + HEALTH_CACHE_SECONDS
     return {"status": "ok"}
+
+
+@app.get("/metrics", include_in_schema=False)
+async def prometheus_metrics(request: Request):
+    """
+    For Prometheus. Does not exist unless METRICS_TOKEN is set, and then needs
+    `Authorization: Bearer <token>`: the numbers show traffic and the models in use.
+    """
+    token = settings.METRICS_TOKEN
+    if not token:
+        return JSONResponse(status_code=404, content={"message": "Not Found"})
+    scheme, _, given = request.headers.get("authorization", "").partition(" ")
+    if scheme != "Bearer" or not hmac.compare_digest(given.encode(), token.encode()):
+        return JSONResponse(status_code=401, content={"message": "Unauthorized"})
+    return Response(metrics.render(), media_type="text/plain; version=0.0.4")
 
 
 # ----- Mounting routers ----- #
