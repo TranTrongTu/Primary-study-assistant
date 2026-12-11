@@ -63,7 +63,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -r requirements.lock -r requirements-dev.lock
+          pip install --no-deps -r requirements.lock -r requirements-dev.lock
           pip install ruff==0.17.4
 
       - name: Lint (ruff)
