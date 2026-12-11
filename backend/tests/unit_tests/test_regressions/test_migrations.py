@@ -158,3 +158,37 @@ async def test_embedding_column_has_a_fixed_size_and_the_change_is_reversible(
         assert await column_type() == "vector"
     finally:
         await engine.dispose()
+
+
+async def test_unique_email_migration_stops_with_ids_when_emails_are_duplicated(
+    scratch_database_url,
+):
+    """Production may already hold the same email twice: say which accounts, not crash."""
+    config = database._alembic_config()
+    await asyncio.to_thread(command.upgrade, config, "0004")
+
+    engine = create_async_engine(scratch_database_url)
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(
+                text(
+                    'INSERT INTO "user" (username, email, description, hashed_password, '
+                    "login_streak, longest_login_streak, created_at) VALUES "
+                    "('a', 'Twice@example.com', '', 'x', 0, 0, now()), "
+                    "('b', 'twice@example.com', '', 'x', 0, 0, now())"
+                )
+            )
+
+        with pytest.raises(RuntimeError) as error:
+            await asyncio.to_thread(command.upgrade, config, "head")
+
+        async with engine.connect() as conn:
+            version = (
+                await conn.execute(text("SELECT version_num FROM alembic_version"))
+            ).scalar_one()
+    finally:
+        await engine.dispose()
+
+    assert "[1, 2]" in str(error.value)
+    assert "example.com" not in str(error.value)  # emails stay out of the deploy log
+    assert version == "0004"

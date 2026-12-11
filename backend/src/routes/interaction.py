@@ -24,6 +24,7 @@ router = APIRouter()
     response_model=InteractionOutput,
     responses={
         401: Responses.RESPONSE_401_UNAUTHORIZED,
+        409: Responses.RESPONSE_409_CONFLICT,
     },
 )
 async def create_interaction(

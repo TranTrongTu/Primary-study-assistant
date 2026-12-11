@@ -2,7 +2,7 @@ import React from "react";
 import { useTheme } from "../../../../components/theme/ThemeWrapper";
 import notebookPencil from "../../assets/notebook-pencil.png";
 
-export const CreateNotebookCard = ({ formData, onChange, onSubmit, isLoading }) => {
+export const CreateNotebookCard = ({ formData, onChange, onSubmit, isLoading, error }) => {
   const { isNight } = useTheme();
 
   const labelCls = isNight ? "text-slate-400" : "text-slate-600";
@@ -46,6 +46,11 @@ export const CreateNotebookCard = ({ formData, onChange, onSubmit, isLoading }) 
           </div>
         </div>
 
+        {error && (
+          <p role="alert" className="mt-2 text-[12px] font-semibold text-red-600">
+            {error}
+          </p>
+        )}
       </div>
 
       <div className="hidden lg:block shrink-0 px-2 opacity-90 drop-shadow-lg">

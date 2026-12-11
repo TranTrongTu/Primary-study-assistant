@@ -1,9 +1,10 @@
 from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import col, delete, select, update
+from sqlmodel import col, delete, func, select, update
 
-from backend.src.exceptions.core import ExceptionNotFound_404
+from backend.src.core.config import settings
+from backend.src.exceptions.core import ExceptionLimitReached_409, ExceptionNotFound_404
 from backend.src.models_schema.activity.exercise_item import ExerciseItem
 from backend.src.models_schema.activity.review_item import ReviewItem
 from backend.src.models_schema.activity.study_activity import StudyActivity
@@ -26,6 +27,18 @@ async def create_interaction(
     current_datetime: datetime,
     interaction_input: InteractionInput,
 ) -> Interaction:
+    # Count, then insert: two requests at the same moment can pass together and go
+    # one over. Acceptable for a storage cap; the per-user rate limits bound the rest.
+    count_query = select(func.count()).where(
+        Interaction.user_id == user.id, Interaction.is_deleted == False
+    )
+    if (await session.execute(count_query)).scalar_one() >= (
+        settings.MAX_INTERACTIONS_PER_USER
+    ):
+        raise ExceptionLimitReached_409(
+            "interactions", settings.MAX_INTERACTIONS_PER_USER
+        )
+
     interaction = Interaction(
         name=interaction_input.name,
         description=interaction_input.description,

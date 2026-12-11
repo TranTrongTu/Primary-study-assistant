@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Annotated
 
 from pydantic import BeforeValidator, EmailStr
+from sqlalchemy import Index, text
 from sqlmodel import Column, DateTime, Field, Relationship, SQLModel
 
 from backend.src.models_schema.miscellaneous.utils import beva_forbid_none
@@ -69,6 +70,11 @@ class UserPasswordChange(SQLModel):
 
 
 class User(UserBase, table=True):
+    # One account per email, ignoring case: phone keyboards often capitalize the
+    # first letter, and two accounts that differ only in case confuse everyone.
+    # The database enforces it, so two sign-ups sent at the same moment cannot both win.
+    __table_args__ = (Index("uq_user_email_lower", text("lower(email)"), unique=True),)
+
     id: Annotated[int | None, Field(primary_key=True, nullable=False)] = None
 
     hashed_password: str

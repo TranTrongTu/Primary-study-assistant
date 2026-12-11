@@ -138,6 +138,9 @@ class Settings(BaseSettings):
     MAX_DOCUMENT_CHARS: int = 150_000  # extracted text of one file
     EMBED_BATCH_SIZE: int = 50  # texts per embedding request
     MAX_PROMPT_CHARS: int = 2000
+    # Rows one account may keep. Nothing else bounds them, and the free database is small
+    MAX_INTERACTIONS_PER_USER: int = 100  # not counting deleted ones
+    MAX_NOTES_PER_USER: int = 300  # across all interactions; up to 100k chars each
 
     # === Application Related === #
 

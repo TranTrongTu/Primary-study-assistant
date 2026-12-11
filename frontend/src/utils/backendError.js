@@ -22,6 +22,8 @@ export const parseBackendError = (error, fallbackMsg = "Có lỗi xảy ra, vui 
         case 409:
             if (exceptionType === "SUBMITTED_EXERCISE") {
                 uiMessage = "Bài tập này đã được nộp rồi, không thể thao tác nữa!";
+            } else if (exceptionType === "LIMIT_REACHED") {
+                uiMessage = "Bé đã tạo quá nhiều rồi. Xóa bớt cái cũ rồi tạo mới nhé!";
             } else if (exceptionType === "TAKEN_INFO") {
                 uiMessage = "Thông tin này đã tồn tại trong hệ thống.";
             } else {

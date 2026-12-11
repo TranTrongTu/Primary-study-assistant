@@ -1,9 +1,10 @@
 from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import col, delete, select
+from sqlmodel import col, delete, func, select
 
-from backend.src.exceptions.core import ExceptionNotFound_404
+from backend.src.core.config import settings
+from backend.src.exceptions.core import ExceptionLimitReached_409, ExceptionNotFound_404
 from backend.src.models_schema.interaction.interaction import Interaction
 from backend.src.models_schema.note.note import Note, NoteInput, NoteUpdate
 from backend.src.models_schema.user.user import User
@@ -17,6 +18,16 @@ async def create_note(
     interaction: Interaction,
     note_input: NoteInput,
 ) -> Note:
+    # All notes of the owner (deleting an interaction deletes its notes)
+    count_query = (
+        select(func.count())
+        .select_from(Note)
+        .join(Interaction)
+        .where(Interaction.user_id == interaction.user_id)
+    )
+    if (await session.execute(count_query)).scalar_one() >= settings.MAX_NOTES_PER_USER:
+        raise ExceptionLimitReached_409("notes", settings.MAX_NOTES_PER_USER)
+
     note = Note(
         name=note_input.name,
         description=note_input.description,

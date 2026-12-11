@@ -4,7 +4,10 @@ import * as api from "../api/interactionsAPI";
 import { useChartStore } from "../../home/hooks/useChartStore";
 
 // Helper tập trung xử lý thông báo lỗi
-const getErrorMessage = (status) => {
+const getErrorMessage = (status, exceptionType) => {
+    if (exceptionType === "LIMIT_REACHED") {
+        return "Bé đã có quá nhiều sổ ghi chú rồi. Xóa bớt sổ cũ rồi tạo sổ mới nhé!";
+    }
     switch (status) {
         case 401: return "Phiên làm việc đã hết hạn. Bé vui lòng đăng nhập lại nhé!";
         case 404: return "Hệ thống không tìm thấy sổ ghi chú này.";
@@ -50,7 +53,7 @@ export const useInteractions = () => {
             if (onSuccess) onSuccess(result);
             return result;
         } catch (err) {
-            setError(getErrorMessage(err.response?.status));
+            setError(getErrorMessage(err.response?.status, err.response?.data?.exception_type));
             return null;
         } finally {
             setIsLoading(false);
