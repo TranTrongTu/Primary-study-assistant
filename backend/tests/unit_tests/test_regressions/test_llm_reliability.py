@@ -3,14 +3,17 @@ How the Gemini client reacts to a spent quota, a rate limit, an overloaded model
 broken connection. No request leaves the machine: the failures are simulated.
 """
 
+import io
 import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from fastapi import UploadFile
 from google import genai
 from google.genai import errors
+from starlette.datastructures import Headers
 
 from backend.src.core import ai_api, llm_retry
 from backend.src.core.ai_api import GeminiKeysManager, GoogleAPI
@@ -264,6 +267,29 @@ async def test_an_overloaded_model_is_left_for_the_next_one_at_once(sleeps):
 
     assert [c.args[0] for c in func.await_args_list] == ["main", "backup"]
     assert sleeps() == []
+
+
+async def test_a_page_is_read_by_the_vision_fallback_when_quota_is_spent(
+    monkeypatch, sleeps
+):
+    monkeypatch.setattr(settings, "VISION_MODEL_GOOGLE", "eyes")
+    monkeypatch.setattr(settings, "VISION_MODEL_GOOGLE_FALLBACK", "spare eyes")
+    generate = AsyncMock(side_effect=[DAILY, OK])
+    monkeypatch.setattr(
+        ai_api.keys_manager.client.aio.models, "generate_content", generate
+    )
+    page = UploadFile(
+        file=io.BytesIO(b"jpeg"), headers=Headers({"content-type": "image/jpeg"})
+    )
+
+    assert await GoogleAPI.caption_image(page) == "Cu Đỏ."
+    models = [c.kwargs["model"] for c in generate.await_args_list]
+    assert models == ["eyes", "spare eyes"]
+
+
+def test_images_are_read_by_gemini_by_default():
+    # Cloudflare's vision model answers 403 until its license is accepted
+    assert type(settings).model_fields["MODEL_IN_USE_CAPTION_IMAGE"].default == "GOOGLE"
 
 
 @pytest.mark.parametrize(

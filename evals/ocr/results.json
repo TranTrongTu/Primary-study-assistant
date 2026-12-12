@@ -1,0 +1,89 @@
+{
+ "model": "gemini-3.1-flash-lite",
+ "pages": [
+  {
+   "lesson": "tv_lop1_doc_hieu",
+   "kind": "clean",
+   "chars": 1510,
+   "errors": 0,
+   "errors_ignoring_marks": 0
+  },
+  {
+   "lesson": "tv_lop1_doc_hieu",
+   "kind": "photo",
+   "chars": 1510,
+   "errors": 0,
+   "errors_ignoring_marks": 0
+  },
+  {
+   "lesson": "tv_lop3_ly_thuyet",
+   "kind": "clean",
+   "chars": 1793,
+   "errors": 0,
+   "errors_ignoring_marks": 0
+  },
+  {
+   "lesson": "tv_lop3_ly_thuyet",
+   "kind": "photo",
+   "chars": 1793,
+   "errors": 5,
+   "errors_ignoring_marks": 5
+  },
+  {
+   "lesson": "tv_lop5_doc_hieu",
+   "kind": "clean",
+   "chars": 1639,
+   "errors": 0,
+   "errors_ignoring_marks": 0
+  },
+  {
+   "lesson": "tv_lop5_doc_hieu",
+   "kind": "photo",
+   "chars": 1639,
+   "errors": 0,
+   "errors_ignoring_marks": 0
+  },
+  {
+   "lesson": "toan_lop3_nhan_chia",
+   "kind": "clean",
+   "chars": 1586,
+   "errors": 1,
+   "errors_ignoring_marks": 1
+  },
+  {
+   "lesson": "toan_lop3_nhan_chia",
+   "kind": "photo",
+   "chars": 1586,
+   "errors": 1,
+   "errors_ignoring_marks": 1
+  },
+  {
+   "lesson": "toan_lop5_so_thap_phan",
+   "kind": "clean",
+   "chars": 1782,
+   "errors": 0,
+   "errors_ignoring_marks": 0
+  },
+  {
+   "lesson": "toan_lop5_so_thap_phan",
+   "kind": "photo",
+   "chars": 1782,
+   "errors": 0,
+   "errors_ignoring_marks": 0
+  },
+  {
+   "lesson": "ta_lop5_hoat_dong_hang_ngay",
+   "kind": "clean",
+   "chars": 1861,
+   "errors": 0,
+   "errors_ignoring_marks": 0
+  },
+  {
+   "lesson": "ta_lop5_hoat_dong_hang_ngay",
+   "kind": "photo",
+   "chars": 1861,
+   "errors": 0,
+   "errors_ignoring_marks": 0
+  }
+ ]
+}

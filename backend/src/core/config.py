@@ -55,7 +55,9 @@ class Settings(BaseSettings):
 
     # === Models === #
     MODEL_IN_USE_EMBED: ModelProvider = "CLOUDFLARE"
-    MODEL_IN_USE_CAPTION_IMAGE: ModelProvider = "CLOUDFLARE"
+    # Not CLOUDFLARE: its vision model answers 403 until a license is accepted for the
+    # account, and that license excludes people living in the EU
+    MODEL_IN_USE_CAPTION_IMAGE: ModelProvider = "GOOGLE"
     MODEL_IN_USE_GENERATE_CHAT: ModelProvider = "GOOGLE"
     MODEL_IN_USE_REWRITE_PROMPT: ModelProvider = "GOOGLE"
     MODEL_IN_USE_GENERATE_MATERIAL: ModelProvider = "GOOGLE"
@@ -66,6 +68,8 @@ class Settings(BaseSettings):
     # ** Google ** #
     EMBED_MODEL_GOOGLE: str = "gemini-embedding-2"
     VISION_MODEL_GOOGLE: str = "gemini-3.1-flash-lite"
+    # Reads the page when the model above is overloaded or out of quota. Empty = none.
+    VISION_MODEL_GOOGLE_FALLBACK: str = "gemini-3.5-flash-lite"
     ANSWER_MODEL_GOOGLE: str = "gemini-3.8-flash"
     # Tried in this order (comma separated) when the model before is overloaded or out
     # of quota. Empty = no fallback.

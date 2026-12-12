@@ -205,9 +205,13 @@ class GoogleAPI(API):
                 contents=[prompt_text, image_part],
             )
 
-        response = await cls.wrapper(
-            call_api, [settings.VISION_MODEL_GOOGLE], "caption_image"
-        )
+        models = [settings.VISION_MODEL_GOOGLE]
+        models += [
+            name.strip()
+            for name in settings.VISION_MODEL_GOOGLE_FALLBACK.split(",")
+            if name.strip()
+        ]
+        response = await cls.wrapper(call_api, models, "caption_image")
 
         # Validation
         if response.text is None:

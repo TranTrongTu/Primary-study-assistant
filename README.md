@@ -24,8 +24,8 @@ The frontend runs on Vercel, the API on Render (free tier) and the database on N
 ```
 React + Vite (frontend)  ──HTTP──▶  FastAPI (backend)  ──▶  PostgreSQL + pgvector + pg_trgm
                                         │
-                                        ├──▶ Google Gemini        (generation; or Ollama / any OpenAI-compatible API)
-                                        └──▶ Cloudflare Workers AI (embeddings: bge-m3, 1024-d; image captioning)
+                                        ├──▶ Google Gemini        (generation, images and scanned pages; or Ollama / any OpenAI-compatible API)
+                                        └──▶ Cloudflare Workers AI (embeddings: bge-m3, 1024-d)
 ```
 
 | Layer | Stack |
@@ -33,7 +33,7 @@ React + Vite (frontend)  ──HTTP──▶  FastAPI (backend)  ──▶  Post
 | Frontend | React, Vite, Tailwind CSS |
 | Backend | Python, FastAPI, SQLModel / SQLAlchemy (async), asyncpg |
 | Database | PostgreSQL 16 with `pgvector` and `pg_trgm` |
-| AI | Gemini (LLM), Cloudflare Workers AI (embeddings, vision) |
+| AI | Gemini (LLM, vision), Cloudflare Workers AI (embeddings) |
 | Local infra | Docker Compose |
 
 Backend code lives in `backend/src` (`routes/`, `services/`, `RAG/`, `models_schema/`, `core/`). Tests are in `backend/tests`.
@@ -70,6 +70,18 @@ python -m scripts.generation_eval --max-calls 100
 python -m scripts.generation_eval --review-sample 20    # export answers for human labels
 python -m scripts.generation_eval --agreement           # judge against those labels
 ```
+
+### Scanned pages: is the text read correctly?
+
+Each of 6 lessons is drawn as a page, once clean and once made to look like a quick phone photo (smaller, tilted, unevenly lit, blurred, noisy), and read by the same code that reads a scanned PDF. Character error rate with `gemini-3.1-flash-lite`: **0.01%** on clean pages and **0.06%** on photo-like ones (about 10,000 characters each).
+
+The pages are printed text drawn by the computer, an easy case: photos of real books, handwriting and tables are not measured. A first run with another model scored 10% on the maths pages; reading the differences showed it was the LaTeX the prompt asks for, not misread text, so the score now ignores that markup. Results: [evals/ocr](evals/ocr/RESULTS.md).
+
+```sh
+python -m scripts.ocr_eval --max-calls 12
+```
+
+Images are read by Gemini by default. Cloudflare's vision model answers 403 until its license is accepted for the account, and that license excludes people living in the EU.
 
 ## Reliability and cost
 
@@ -147,7 +159,7 @@ AI providers are mocked in the tests, so they run without network calls to a mod
 
 ### Smoke test (deployed API)
 
-The unit tests mock the AI providers, so they cannot show that the keys on the deployed service work. `scripts/smoke_test.py` runs the real flow against any running backend: login, create a conversation, upload a small document, chat about it, generate a quiz, then delete the conversation. It fails if a step returns an error or an empty result (for example a quiz with no questions).
+The unit tests mock the AI providers, so they cannot show that the keys on the deployed service work. `scripts/smoke_test.py` runs the real flow against any running backend: login, create a conversation, upload a small document and a one-page scanned PDF (read by the vision model), chat about it, generate a quiz, then delete the conversation. It fails if a step returns an error or an empty result (for example a quiz with no questions).
 
 ```sh
 SMOKE_TEST_EMAIL=... SMOKE_TEST_PASSWORD=... python scripts/smoke_test.py --url https://<backend> --timeout 120
