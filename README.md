@@ -159,7 +159,7 @@ AI providers are mocked in the tests, so they run without network calls to a mod
 
 ### Smoke test (deployed API)
 
-The unit tests mock the AI providers, so they cannot show that the keys on the deployed service work. `scripts/smoke_test.py` runs the real flow against any running backend: login, create a conversation, upload a small document, chat about it, generate a quiz, then delete the conversation. It fails if a step returns an error or an empty result (for example a quiz with no questions).
+The unit tests mock the AI providers, so they cannot show that the keys on the deployed service work. `scripts/smoke_test.py` runs the real flow against any running backend: login, create a conversation, upload a small document and a one-page scanned PDF (read by the vision model), chat about it, generate a quiz, then delete the conversation. It fails if a step returns an error or an empty result (for example a quiz with no questions).
 
 ```sh
 SMOKE_TEST_EMAIL=... SMOKE_TEST_PASSWORD=... python scripts/smoke_test.py --url https://<backend> --timeout 120

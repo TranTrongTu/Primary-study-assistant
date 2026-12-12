@@ -9,6 +9,7 @@ Validates that SmokeTestRunner correctly checks:
 6. Failure when AI chat returns 502 Bad Gateway
 7. Failure when health check returns 503
 8. Verbose logging functionality
+9. A scanned PDF is uploaded, and a refused vision model fails the run
 """
 
 import httpx
@@ -22,6 +23,8 @@ def create_mock_transport(
     chat_status: int = 200,
     quiz_status: int = 200,
     quiz_items: list | None = None,
+    scan_status: int = 200,
+    uploads: list | None = None,
 ) -> httpx.MockTransport:
     if quiz_items is None:
         quiz_items = [
@@ -71,6 +74,14 @@ def create_mock_transport(
             )
 
         if method == "POST" and path.startswith("/api/document/99/upload"):
+            body = request.read()
+            if uploads is not None:
+                uploads.append(body)
+            if b"application/pdf" in body and scan_status != 200:
+                return httpx.Response(
+                    scan_status,
+                    json={"detail": "The AI provider rejected the request (403)."},
+                )
             return httpx.Response(
                 200,
                 json=[
@@ -216,3 +227,30 @@ def test_smoke_test_verbose_mode(capsys):
     captured = capsys.readouterr()
     assert "[VERBOSE]" in captured.out
     assert ">>> GET http://testserver/health" in captured.out
+
+
+def test_smoke_test_uploads_a_pdf_without_a_text_layer():
+    uploads: list[bytes] = []
+    runner = SmokeTestRunner(
+        base_url="http://testserver",
+        email="user@example.com",
+        password="secretpassword",
+        timeout=5.0,
+        transport=create_mock_transport(uploads=uploads),
+    )
+
+    assert runner.run() is True
+    scans = [body for body in uploads if b"application/pdf" in body]
+    assert len(scans) == 1
+    assert b"%PDF-" in scans[0]
+
+
+def test_smoke_test_fails_when_the_vision_model_is_refused():
+    runner = SmokeTestRunner(
+        base_url="http://testserver",
+        email="user@example.com",
+        password="secretpassword",
+        timeout=5.0,
+        transport=create_mock_transport(scan_status=500),
+    )
+    assert runner.run() is False

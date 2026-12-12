@@ -5,9 +5,10 @@ Verifies end-to-end functionality across core endpoints:
 2. Authentication (/api/login with provided credentials, or optional auto-registration)
 3. Create interaction session (/api/interaction/create)
 4. Document upload & RAG ingestion (/api/document/{id}/upload)
-5. AI Chat / Q&A (/api/llm-response/{id}/chat)
-6. Quiz / Study Activity generation (/api/study-activity/{id}/create)
-7. Teardown / Cleanup (/api/interaction/{id})
+5. Scanned PDF upload, read by the vision model (same endpoint)
+6. AI Chat / Q&A (/api/llm-response/{id}/chat)
+7. Quiz / Study Activity generation (/api/study-activity/{id}/create)
+8. Teardown / Cleanup (/api/interaction/{id})
 
 Configuration via environment variables or CLI arguments:
   BASE_URL / API_URL          (default: http://localhost:8000)
@@ -24,11 +25,14 @@ import os
 import sys
 import time
 import uuid
+from pathlib import Path
 from typing import Any
 
 import httpx
 
 DEFAULT_TIMEOUT = 60.0
+# One page that is only an image of a short Vietnamese text, like a phone scan
+SCAN_PDF = Path(__file__).with_name("smoke_scan.pdf")
 
 
 class SmokeTestFailure(Exception):
@@ -297,8 +301,50 @@ class SmokeTestRunner:
             f"doc_id={self.document_id}, name={doc_info.get('name')}", duration
         )
 
+    def step_upload_scan(self) -> None:
+        """Step 5: Upload a PDF page that is only an image, read by the vision model.
+
+        Unit tests replace the vision model, so only a real upload shows that the
+        deployed provider answers (Cloudflare's vision model once refused with 403).
+        """
+        if not self.interaction_id:
+            raise SmokeTestFailure("interaction_id is required before uploading a scan")
+
+        url = f"{self.api_url}/document/{self.interaction_id}/upload"
+        params = {"subject_type_overwrite": "false", "subject_type": "VIETNAMESE"}
+        files = {"file": ("smoke_scan.pdf", SCAN_PDF.read_bytes(), "application/pdf")}
+
+        start = time.perf_counter()
+        self._log_verbose(f">>> POST {url} Params: {params} File: smoke_scan.pdf")
+
+        try:
+            resp = self.client.post(
+                url, params=params, files=files, headers=self.auth_headers
+            )
+        except Exception as exc:
+            self._log_fail("POST", url, None, str(exc))
+            raise SmokeTestFailure(f"Scan upload connection error: {exc}") from exc
+
+        duration = time.perf_counter() - start
+        self._log_verbose(f"<<< Status {resp.status_code}: {resp.text}")
+
+        if resp.status_code != 200:
+            self._log_fail("POST", url, resp.status_code, resp.text)
+            raise SmokeTestFailure(
+                f"Scanned PDF upload failed with status {resp.status_code}: "
+                "check MODEL_IN_USE_CAPTION_IMAGE and the vision model"
+            )
+
+        data = resp.json()
+        doc_info = data[0] if isinstance(data, list) and len(data) > 0 else data
+        if not doc_info.get("id"):
+            self._log_fail("POST", url, resp.status_code, resp.text)
+            raise SmokeTestFailure("No document id returned for the scanned PDF")
+
+        self._log_pass(f"doc_id={doc_info.get('id')}", duration)
+
     def step_chat(self) -> None:
-        """Step 5: Ask question to verify AI LLM + RAG response."""
+        """Step 6: Ask question to verify AI LLM + RAG response."""
         if not self.interaction_id:
             raise SmokeTestFailure("interaction_id is required before chat")
 
@@ -334,7 +380,7 @@ class SmokeTestRunner:
         self._log_pass(f"answer='{preview}...'", duration)
 
     def step_quiz(self) -> None:
-        """Step 6: Generate quiz to verify AI study activity creation."""
+        """Step 7: Generate quiz to verify AI study activity creation."""
         if not self.interaction_id:
             raise SmokeTestFailure("interaction_id is required before quiz generation")
 
@@ -396,7 +442,7 @@ class SmokeTestRunner:
         )
 
     def teardown(self) -> None:
-        """Step 7: Clean up created interaction session."""
+        """Step 8: Clean up created interaction session."""
         if not self.interaction_id:
             return
         if self.skip_teardown:
@@ -436,6 +482,7 @@ class SmokeTestRunner:
             ("Authentication", self.step_auth),
             ("Create Interaction Session", self.step_create_interaction),
             ("Upload Document & RAG Ingestion", self.step_upload_document),
+            ("Upload Scanned PDF (vision model)", self.step_upload_scan),
             ("AI Chat (LLM Response)", self.step_chat),
             ("AI Quiz Generation", self.step_quiz),
         ]

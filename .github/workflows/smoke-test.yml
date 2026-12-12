@@ -1,7 +1,7 @@
 name: Smoke test (deployed API)
 
 # Run by hand after a deploy: Actions -> "Smoke test (deployed API)" -> Run workflow.
-# It exercises the deployed backend end to end (login, upload, chat, quiz), so it calls the
+# It exercises the deployed backend end to end (login, upload, scanned page, chat, quiz), so it calls the
 # real Gemini and Cloudflare APIs and uses a little quota each time.
 #
 # Needs two repository secrets, for a dedicated test account created once on the live site:
