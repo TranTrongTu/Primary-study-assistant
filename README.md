@@ -140,7 +140,7 @@ Images are read by Gemini by default. Cloudflare's vision model answers 403 unti
 - Queries go through SQLAlchemy with bound parameters. A probe with injection payloads against a local instance found no injection, and one crash on a NUL character, since fixed.
 - Dependencies are audited (`pip-audit`, `npm audit`) weekly and when they change; CodeQL and Dependabot are enabled.
 
-Known limits: the rate-limit counters live in memory (one API instance), the frontend sets no Content-Security-Policy yet, and prompt injection through uploaded documents has not been tested.
+Known limits: the rate-limit counters live in memory (one API instance), the frontend's Content-Security-Policy is partial (it does not restrict where scripts load from), and prompt injection through uploaded documents has not been tested.
 
 ## Getting started (local)
 
