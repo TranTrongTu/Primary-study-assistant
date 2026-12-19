@@ -13,7 +13,7 @@ The frontend runs on Vercel, the API on Render (free tier) and the database on N
 ## Features
 
 - **Chat over your documents.** Upload PDFs, images or text files; text is extracted (images are captioned by a vision model), chunked and embedded. Questions are answered from the retrieved chunks.
-- **Scanned PDFs.** Pages without a text layer (a scan or a photo of a textbook page) are read by the vision model, page by page, at most 10 scanned pages per file.
+- **Scanned PDFs.** Pages without a text layer (a scan or a photo of a textbook page) are drawn whole and read by the vision model, page by page, at most 10 scanned pages per file. Tesseract can read them on the server instead (below).
 - **Voice.** Children can speak a question instead of typing it, and listen to an answer read aloud in Vietnamese. Both use the browser's own speech features (Web Speech API), so they cost no server time or AI quota; in Chrome the recorded speech is sent to Google's speech service. The microphone button is hidden where the browser has no speech recognition (Firefox).
 - **Hybrid retrieval.** Vector similarity (pgvector) and keyword similarity (pg_trgm) results are fused with Reciprocal Rank Fusion (RRF).
 - **Flashcards and exercises.** LLM-generated flashcards and exercises, with LLM grading and cross-validation of the grading.
@@ -111,7 +111,20 @@ The pages are printed text drawn by the computer, an easy case: photos of real b
 
 ```sh
 python -m scripts.ocr_eval --max-calls 12
+python -m scripts.ocr_eval --engine tesseract   # no AI calls; needs the Dockerfile's programs
 ```
+
+**Can the server read the pages itself?** Tesseract 5 (Vietnamese) on the same pages:
+
+| Reader | Clean pages | Photo-like pages |
+|---|---|---|
+| Gemini (`gemini-3.1-flash-lite`) | 0.01% | 0.06% |
+| Tesseract | 1.37% | 57.34% |
+| Tesseract after evening out the lighting | 1.71% | 6.27% |
+
+On the photo-like pages Tesseract first skipped most lines, while the words it did read had a high mean confidence, so confidence alone could not have caught it. Dividing out the uneven lighting fixed most of it ([evals/ocr](evals/ocr/RESULTS_TESSERACT.md)). Tesseract is still far less accurate, so the default stays the vision model. `OCR_ENGINE=TESSERACT` reads each page on the server first and asks the model only when the mean word confidence is below `OCR_MIN_CONFIDENCE` (94: clean pages scored 95 to 96, photo-like ones 91 to 93). That threshold comes from 12 drawn pages and needs checking on real photos.
+
+Before chunking, extracted text is cleaned: letters are turned into one Unicode form (NFC), invisible characters and extra spaces are removed, and a header or page number repeated at the top or bottom of most pages is dropped. None of the evaluation lessons changes under this cleaning, so the retrieval results above still hold.
 
 Images are read by Gemini by default. Cloudflare's vision model answers 403 until its license is accepted for the account, and that license excludes people living in the EU.
 
