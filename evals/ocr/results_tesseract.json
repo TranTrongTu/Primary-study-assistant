@@ -1,0 +1,101 @@
+{
+ "model": "tesseract",
+ "pages": [
+  {
+   "lesson": "tv_lop1_doc_hieu",
+   "kind": "clean",
+   "chars": 1510,
+   "errors": 24,
+   "errors_ignoring_marks": 9,
+   "confidence": 95.43136773278238
+  },
+  {
+   "lesson": "tv_lop1_doc_hieu",
+   "kind": "photo",
+   "chars": 1510,
+   "errors": 109,
+   "errors_ignoring_marks": 51,
+   "confidence": 93.10518758953168
+  },
+  {
+   "lesson": "tv_lop3_ly_thuyet",
+   "kind": "clean",
+   "chars": 1793,
+   "errors": 24,
+   "errors_ignoring_marks": 4,
+   "confidence": 95.75116159036145
+  },
+  {
+   "lesson": "tv_lop3_ly_thuyet",
+   "kind": "photo",
+   "chars": 1793,
+   "errors": 113,
+   "errors_ignoring_marks": 48,
+   "confidence": 91.77133120631069
+  },
+  {
+   "lesson": "tv_lop5_doc_hieu",
+   "kind": "clean",
+   "chars": 1639,
+   "errors": 51,
+   "errors_ignoring_marks": 32,
+   "confidence": 94.62509812137203
+  },
+  {
+   "lesson": "tv_lop5_doc_hieu",
+   "kind": "photo",
+   "chars": 1639,
+   "errors": 86,
+   "errors_ignoring_marks": 23,
+   "confidence": 92.31535717119566
+  },
+  {
+   "lesson": "toan_lop3_nhan_chia",
+   "kind": "clean",
+   "chars": 1586,
+   "errors": 30,
+   "errors_ignoring_marks": 21,
+   "confidence": 95.0400003131068
+  },
+  {
+   "lesson": "toan_lop3_nhan_chia",
+   "kind": "photo",
+   "chars": 1586,
+   "errors": 86,
+   "errors_ignoring_marks": 41,
+   "confidence": 90.51622823471882
+  },
+  {
+   "lesson": "toan_lop5_so_thap_phan",
+   "kind": "clean",
+   "chars": 1782,
+   "errors": 23,
+   "errors_ignoring_marks": 4,
+   "confidence": 95.54892798067632
+  },
+  {
+   "lesson": "toan_lop5_so_thap_phan",
+   "kind": "photo",
+   "chars": 1782,
+   "errors": 142,
+   "errors_ignoring_marks": 79,
+   "confidence": 91.80172974875623
+  },
+  {
+   "lesson": "ta_lop5_hoat_dong_hang_ngay",
+   "kind": "clean",
+   "chars": 1861,
+   "errors": 22,
+   "errors_ignoring_marks": 3,
+   "confidence": 94.97881215869019
+  },
+  {
+   "lesson": "ta_lop5_hoat_dong_hang_ngay",
+   "kind": "photo",
+   "chars": 1861,
+   "errors": 102,
+   "errors_ignoring_marks": 48,
+   "confidence": 91.10969535516374
+  }
+ ]
+}

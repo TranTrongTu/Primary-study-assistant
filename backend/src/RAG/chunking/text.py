@@ -23,6 +23,7 @@ from backend.src.RAG.chunking.base import (
     gather_or_cancel,
     smart_splitter,
 )
+from backend.src.RAG.chunking.clean import clean_text
 
 
 class TextExtractor(DocumentExtractor):
@@ -79,7 +80,8 @@ class TextExtractor(DocumentExtractor):
                 "Invalid file format.\nAllowed formats are:\n- PDF\n- JPEG, PNGM, WEBP\n- Text files\nPlease recheck file extension and file contents."
             )
 
-        if len(contents.strip()) == 0:
+        contents = clean_text(contents)
+        if len(contents) == 0:
             raise ExceptionRequestValidation_400("The file is empty.")
 
         check_document_length(contents)
