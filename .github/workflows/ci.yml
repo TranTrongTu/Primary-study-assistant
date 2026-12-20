@@ -61,6 +61,11 @@ jobs:
           git diff --exit-code -- requirements.lock requirements-dev.lock \
             || { echo "::error::Lock files are stale. Run: sh scripts/compile-locks.sh"; exit 1; }
 
+      - name: Install the OCR programs (same as the Dockerfile)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-vie
+
       - name: Install dependencies
         run: |
           pip install --no-deps -r requirements.lock -r requirements-dev.lock

@@ -18,6 +18,11 @@ RUN useradd --system --create-home --uid 10001 app \
 
 WORKDIR /code
 
+# Reading scanned PDF pages on the server: poppler draws a page, Tesseract reads it
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-vie \
+    && rm -rf /var/lib/apt/lists/*
+
 # ---- builder: install the pinned runtime dependencies into a virtualenv ----
 FROM python:${PYTHON_VERSION}-slim AS builder
 

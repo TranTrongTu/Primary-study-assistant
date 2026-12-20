@@ -1,5 +1,7 @@
 import asyncio
 import io
+import logging
+import subprocess
 
 from fastapi import UploadFile
 from pypdf import PageObject, PdfReader
@@ -21,6 +23,7 @@ from backend.src.models_schema.user.user import User
 from backend.src.RAG.augmentation.core.specific_augmentations import (
     document_analysis_augmentation,
 )
+from backend.src.RAG.chunking import local_ocr
 from backend.src.RAG.chunking.base import (
     DocumentExtractor,
     analysis_task_generator,
@@ -28,6 +31,9 @@ from backend.src.RAG.chunking.base import (
     gather_or_cancel,
     smart_splitter,
 )
+from backend.src.RAG.chunking.clean import clean_text, drop_repeated_lines
+
+logger = logging.getLogger(__name__)
 
 
 # Larger scans are shrunk: the text stays readable and the request stays small
@@ -81,7 +87,28 @@ def page_image(page: PageObject) -> bytes | None:
 
 
 async def read_scanned_page(image: bytes) -> str:
-    """Text of a scanned page, read by the configured vision model."""
+    """
+    Text of a scanned page. With OCR_ENGINE=TESSERACT the server reads it first, and
+    the vision model is asked only when Tesseract is unsure or finds almost no text.
+    """
+    if settings.OCR_ENGINE == "TESSERACT" and local_ocr.available("tesseract"):
+        try:
+            text, confidence = await asyncio.to_thread(local_ocr.read_text, image)
+        except (OSError, subprocess.SubprocessError) as error:
+            logger.warning("Tesseract failed (%s), using the vision model", error)
+        else:
+            if (
+                confidence >= settings.OCR_MIN_CONFIDENCE
+                and len(text.strip()) >= settings.MIN_PAGE_TEXT_CHARS
+            ):
+                logger.info(
+                    "Scanned page read by Tesseract (confidence %.0f)", confidence
+                )
+                return text
+            logger.info(
+                "Tesseract unsure (confidence %.0f), using the vision model", confidence
+            )
+
     upload = UploadFile(
         file=io.BytesIO(image),
         filename="page.jpg",
@@ -130,6 +157,8 @@ class PdfExtractor(DocumentExtractor):
                     f"{settings.MAX_PDF_PAGES}: please upload the lessons you need."
                 )
 
+            pdf = file.file.read()
+            file.file.seek(0)
             texts: dict[int, str] = {}
             scanned_pages = []
             for page_num, page in enumerate(reader.pages):
@@ -151,6 +180,22 @@ class PdfExtractor(DocumentExtractor):
                 )
 
             scans: dict[int, bytes] = {}
+            if scanned_pages and local_ocr.available("pdftoppm"):
+                # The size check of page_image, before the whole page is drawn
+                for page_num in scanned_pages:
+                    if (
+                        largest_image_pixels(reader.pages[page_num])
+                        > settings.MAX_SCAN_PIXELS
+                    ):
+                        raise ExceptionRequestValidation_400(
+                            "A page image of the PDF is too large. Please scan at a lower resolution."
+                        )
+                try:
+                    return texts, local_ocr.render_pages(
+                        pdf, scanned_pages, MAX_SCAN_SIDE
+                    )
+                except (OSError, subprocess.SubprocessError) as error:
+                    logger.warning("pdftoppm failed (%s), using the page images", error)
             for page_num in scanned_pages:
                 image = page_image(reader.pages[page_num])
                 if image is not None:
@@ -174,7 +219,11 @@ class PdfExtractor(DocumentExtractor):
                 *(read_limited(image) for image in scans.values())
             )
             texts.update(zip(scans, read_texts))
-            check_document_length("\n".join(texts.values()))
+
+        texts = drop_repeated_lines(
+            {page_num: clean_text(page_text) for page_num, page_text in texts.items()}
+        )
+        check_document_length("\n".join(texts.values()))
 
         if not any(page_text.strip() for page_text in texts.values()):
             raise ExceptionRequestValidation_400("No text could be read from this PDF.")
