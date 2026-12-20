@@ -78,8 +78,12 @@ IMAGE_PROMPT = (
 # For a scanned page of a PDF: the text is what the chat must find later
 PAGE_PROMPT = (
     "Transcribe all text on this page exactly as written, in reading order, in its "
-    "original language. Write formulas in LaTeX. Describe a figure or a table in one "
-    "short line only. Output only the transcription."
+    "original language. Write formulas in LaTeX and keep tables as tables. After a "
+    "picture, chart or diagram, add a short description in the page's language that "
+    "states the values it shows, such as the number for each bar, how many objects "
+    "of each kind, the time on a clock or what each arrow connects. State the values "
+    "themselves, never how to read them. Output only the transcription and these "
+    "descriptions."
 )
 
 
