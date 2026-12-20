@@ -17,6 +17,7 @@ from backend.src.RAG.chunking.base import (
     DocumentExtractor,
     analysis_task_generator,
 )
+from backend.src.RAG.chunking.clean import clean_text
 
 
 class ImageExtractor(DocumentExtractor):
@@ -50,7 +51,7 @@ class ImageExtractor(DocumentExtractor):
         subject_type_overwrite: bool,
     ) -> DocumentAnalysis:
         # Reads the image using the model
-        image_description = await GlobalAPI.caption_image(file)
+        image_description = clean_text(await GlobalAPI.caption_image(file))
 
         document.text = image_description
 
