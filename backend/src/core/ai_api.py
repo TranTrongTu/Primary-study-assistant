@@ -61,6 +61,7 @@ OLLAMA_CLIENT = ollama.AsyncClient(host=settings.OLLAMA_HOST)
 # === CLOUDFLARE === #
 CLOUDFLARE_URL_EMBED = f"https://api.cloudflare.com/client/v4/accounts/{settings.CLOUDFLARE_ACCOUNT_ID}/ai/run/{settings.EMBED_MODEL_CLOUDFLARE}"
 CLOUDFLARE_URL_IMAGE_CAPTION = f"https://api.cloudflare.com/client/v4/accounts/{settings.CLOUDFLARE_ACCOUNT_ID}/ai/run/{settings.VISION_MODEL_CLOUDFLARE}"
+CLOUDFLARE_EMBED_BATCH = 50  # texts per embedding request
 CLOUDFLARE_HEADERS = {
     "Authorization": f"Bearer {settings.CLOUDFLARE_API_TOKEN}",
     "Content-Type": "application/json",
@@ -484,6 +485,19 @@ class CloudFlareAPI(API):
 
     @classmethod
     async def mass_embed(cls, contents: list[str]) -> list[list[float]]:
+        # A long file has hundreds of chunks: one request each would be too large
+        vectors: list[list[float]] = []
+        for start in range(0, len(contents), CLOUDFLARE_EMBED_BATCH):
+            batch = contents[start : start + CLOUDFLARE_EMBED_BATCH]
+            batch_vectors = await cls._embed_batch(batch)
+            # zip() with the chunks would silently drop the chunks left without one
+            if len(batch_vectors) != len(batch):
+                raise ExceptionLLMError_502("Embedding failed.")
+            vectors += batch_vectors
+        return vectors
+
+    @classmethod
+    async def _embed_batch(cls, contents: list[str]) -> list[list[float]]:
         async def call_api() -> list[list[float]]:
             json_data = {"text": contents}
 

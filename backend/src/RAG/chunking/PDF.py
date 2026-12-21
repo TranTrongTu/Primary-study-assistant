@@ -157,6 +157,8 @@ class PdfExtractor(DocumentExtractor):
                     f"{settings.MAX_PDF_PAGES}: please upload the lessons you need."
                 )
 
+            # PdfReader has moved the position: read the whole file from the start
+            file.file.seek(0)
             pdf = file.file.read()
             file.file.seek(0)
             texts: dict[int, str] = {}

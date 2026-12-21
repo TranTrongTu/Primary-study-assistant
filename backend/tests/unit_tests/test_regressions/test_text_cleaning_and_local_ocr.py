@@ -62,10 +62,10 @@ def test_a_header_and_page_number_on_every_page_are_removed():
 
 
 def test_repeated_exercise_lines_are_kept():
-    # A sum is never taken for a header; a short label on every page is
+    # Neither a sum nor a numbered exercise is taken for a header
     pages = {n: f"{n} + 2 = {n + 2}\nBài tập {n}" for n in range(1, 5)}
 
-    assert drop_repeated_lines(pages)[1] == "1 + 2 = 3"
+    assert drop_repeated_lines(pages) == pages
     assert drop_repeated_lines({1: "Trang 1\nA", 2: "Trang 2\nB"}) == {
         1: "Trang 1\nA",
         2: "Trang 2\nB",
