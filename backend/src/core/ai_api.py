@@ -33,13 +33,26 @@ class GeminiKeysManager:
 
         self.keys = keys
         self.current_key_index = 0
-        self.client: Client = genai.Client(api_key=self.keys[self.current_key_index])
+        # All kept for the life of the app: the library closes the connections of a
+        # client nothing refers to any more, also those of requests still running
+        self._clients = [
+            genai.Client(
+                api_key=key,
+                http_options=genai.types.HttpOptions(
+                    timeout=int(settings.GEMINI_TIMEOUT_SECONDS * 1000)
+                ),
+            )
+            for key in keys
+        ]
+
+    @property
+    def client(self) -> Client:
+        return self._clients[self.current_key_index]
 
     def rotate(self) -> None:
         self.current_key_index += 1
         if self.current_key_index == len(self.keys):
             self.current_key_index = 0
-        self.client: Client = genai.Client(api_key=self.keys[self.current_key_index])
 
     def rotate_from(self, failed_key_index: int) -> None:
         """
@@ -85,6 +98,15 @@ PAGE_PROMPT = (
     "of each kind, the time on a clock or what each arrow connects. State the values "
     "themselves, never how to read them. Output only the transcription and these "
     "descriptions."
+)
+# For a page whose text can be copied: only what its pictures add is missing
+PICTURE_PROMPT = (
+    "The text of this page is already known. Describe only its pictures, charts and "
+    "diagrams that carry information for a lesson, in the page's language, and state "
+    "the values they show, such as the number for each bar, how many objects of each "
+    "kind, the time on a clock or what each arrow connects. State the values "
+    "themselves, never how to read them. Ignore decoration and logos. Output only "
+    "these descriptions, or exactly NONE when there is nothing to describe."
 )
 
 

@@ -49,6 +49,7 @@ from backend.src.models_schema.activity.study_activity import (
     StudyActivityInput,
     StudyActivityUpdate,
 )
+from backend.src.models_schema.document.document import Document
 from backend.src.models_schema.interaction.interaction import Interaction
 from backend.src.models_schema.miscellaneous.enums import (
     ExerciseItemContentType,
@@ -77,7 +78,7 @@ from backend.src.RAG.augmentation.prompts_formatting.study_activity_format_promp
     gap_fill_format_prompt,
     open_ended_format_prompt,
 )
-from backend.src.RAG.retrieval.core import retrieval
+from backend.src.RAG.retrieval.core import retrieval, retrieval_for_questions
 from backend.src.RAG.retrieval.prompt_rewrite import rewrite_prompt
 from backend.src.services.llm_response import read_conversation_history
 
@@ -347,8 +348,17 @@ async def create_study_activity(
 
     # === Saves response === #
 
+    # Remembered for grading. None when every document was searched (0 or no id), or
+    # when the document is not in this interaction
+    query_document = select(Document.id).where(
+        Document.id == study_activity_input.document_id,
+        Document.interaction_id == interaction.id,
+    )
+    document_id = (await session.execute(query_document)).scalar_one_or_none()
+
     study_activity = StudyActivity(
         prompt=study_activity_input.prompt,
+        document_id=document_id,
         activity_type=study_activity_input.activity_type,  # type: ignore
         activity_format=study_activity_input.activity_format,
         subject_type=study_activity_input.subject_type,
@@ -835,18 +845,15 @@ async def _grade_and_save_submission(
     # ++ Preparing the context document ++ #
 
     # Fetches just the questions for retrieval
-    prompt_for_retrieval = "\n".join(
-        item.question for item in study_activity.exercise_items
-    )
+    questions = [item.question for item in study_activity.exercise_items]
 
     # Embeds and retrieves relevant information (document chunks)
-    embedded_prompt = await GlobalAPI.embed(prompt_for_retrieval)
-    document_chunks = await retrieval(
+    document_chunks = await retrieval_for_questions(
         session=session,
         interaction=interaction,
-        raw_prompt=prompt_for_retrieval,
-        embedded_prompt=embedded_prompt,
-        document_id=None,
+        questions=questions,
+        embedded_questions=await GlobalAPI.mass_embed(questions),
+        document_id=study_activity.document_id,
     )
 
     await session.commit()  # Temporary close

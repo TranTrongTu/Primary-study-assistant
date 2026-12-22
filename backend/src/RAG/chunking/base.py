@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from abc import ABC, abstractmethod
 from collections.abc import Coroutine
 from types import CoroutineType
@@ -12,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.src.core.ai_api import GlobalAPI
 from backend.src.core.config import settings
 from backend.src.exceptions.core import (
+    ExceptionCustom,
     ExceptionLLMError_502,
     ExceptionRequestValidation_400,
 )
@@ -24,10 +26,13 @@ from backend.src.models_schema.document.document_analysis import (
 )
 from backend.src.models_schema.user.user import User
 
+logger = logging.getLogger(__name__)
+
 smart_splitter = RecursiveCharacterTextSplitter(
     chunk_size=settings.DEFAULT_CHUNK_SIZE,
     chunk_overlap=settings.DEFAULT_CHUNK_OVERLAP,
-    separators=["\n\n", "\n", ".", " ", ""],
+    # ". " and not ".": Vietnamese writes 12000 as 12.000
+    separators=["\n\n", "\n", ". ", " ", ""],
 )
 
 
@@ -130,9 +135,11 @@ def analysis_task_generator(
     final_prompt: str,
     document: Document,
     subject_type_overwrite: bool,
-) -> CoroutineType[Any, Any, DocumentAnalysis]:
+) -> CoroutineType[Any, Any, DocumentAnalysis | None]:
     """
-    Generates an "analysis_task" (a Couroutine), ready to be awaited.
+    Generates an "analysis_task" (a Couroutine), ready to be awaited. It returns None
+    when the analysis fails: the document can be searched without its summary, and
+    reading it again would cost the AI quota twice.
     """
 
     async def perform_analysis() -> DocumentAnalysis:
@@ -154,6 +161,13 @@ def analysis_task_generator(
                         "The AI service returned an answer in the wrong format. Please try again."
                     )
 
-    analysis_task = perform_analysis()
+    async def analysis_or_none() -> DocumentAnalysis | None:
+        try:
+            return await perform_analysis()
+        except ExceptionCustom as error:
+            logger.warning("Document saved without analysis (%s)", type(error).__name__)
+            return None
+
+    analysis_task = analysis_or_none()
 
     return analysis_task

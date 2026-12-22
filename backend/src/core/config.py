@@ -101,6 +101,9 @@ class Settings(BaseSettings):
     ] = "json_schema"
     OPENAI_COMPATIBLE_TIMEOUT_SECONDS: float = 60
 
+    # A slower answer counts as a failure, and the next model is asked
+    GEMINI_TIMEOUT_SECONDS: float = 120
+
     # === RAG === #
     DEFAULT_CHUNK_SIZE: int = 500
     DEFAULT_CHUNK_OVERLAP: int = 50
@@ -127,6 +130,9 @@ class Settings(BaseSettings):
     MAX_UPLOAD_BYTES: int = 10 * 1024 * 1024
     MAX_PDF_PAGES: int = 30
     MAX_OCR_PAGES: int = 10  # scanned pages read by the vision model, per file
+    # Pages with text whose pictures are also described, per file. The pictures of
+    # further pages are ignored: a book page almost always has one
+    MAX_PICTURE_PAGES: int = 5
     # A page with less extracted text than this and an image is treated as a scan:
     # scanning apps add a line such as "Scanned with CamScanner" to every page
     MIN_PAGE_TEXT_CHARS: int = 50
