@@ -9,29 +9,30 @@ def RRF(
     keyword_chunks: Sequence[DocumentChunk],
 ) -> list[DocumentChunk]:
     """
-    Selects a few best chunks from the vector search and keyword search chunks.
+    Selects a few best chunks from the vector search and keyword search chunks. Chunks
+    with the same text count as one: a file uploaded twice would otherwise fill the
+    selection with repeats. The oldest copy is kept, so neighbours come from one file.
     """
-    fused_scores: dict[int, float] = {}
-    chunk_map: dict[int, DocumentChunk] = {}
+    fused_scores: dict[str, float] = {}
+    chunk_map: dict[str, DocumentChunk] = {}
     k = 60
 
-    # Score vector chunks
-    for rank, chunk in enumerate(vector_chunks):
-        assert chunk.id is not None
-        chunk_map[chunk.id] = chunk
-        fused_scores[chunk.id] = 1.0 / (rank + 1 + k)
+    for chunks in (vector_chunks, keyword_chunks):
+        ranked: set[str] = set()
+        for chunk in chunks:
+            text = chunk.content_original
+            assert chunk.id is not None
+            if text not in chunk_map or chunk.id < chunk_map[text].id:  # type: ignore[operator]
+                chunk_map[text] = chunk
+            if text not in ranked:
+                ranked.add(text)
+                fused_scores[text] = fused_scores.get(text, 0.0) + 1.0 / (
+                    len(ranked) + k
+                )
 
-    # Score keyword chunks
-    for rank, chunk in enumerate(keyword_chunks):
-        assert chunk.id is not None
-        if chunk.id not in chunk_map:
-            chunk_map[chunk.id] = chunk
-            fused_scores[chunk.id] = 0.0
-        fused_scores[chunk.id] += 1.0 / (rank + 1 + k)
+    sorted_texts = sorted(fused_scores, key=lambda t: fused_scores[t], reverse=True)
+    top_texts = sorted_texts[: settings.DEFAULT_N_CHUNKS_RETRIEVED]
 
-    sorted_chunk_ids = sorted(fused_scores, key=lambda k: fused_scores[k], reverse=True)
-    top_chunk_ids = sorted_chunk_ids[: settings.DEFAULT_N_CHUNKS_RETRIEVED]
-
-    core_chunks = [chunk_map[i] for i in top_chunk_ids]
+    core_chunks = [chunk_map[text] for text in top_texts]
 
     return core_chunks

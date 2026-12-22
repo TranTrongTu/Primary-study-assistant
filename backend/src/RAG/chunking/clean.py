@@ -11,8 +11,9 @@ import re
 import unicodedata
 from collections import Counter
 
-# Zero-width space and joiners, byte order mark, soft hyphen
-INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff\u00ad"))
+# Zero-width space and joiners, byte order mark, soft hyphen, and NUL: badly encoded
+# PDF fonts produce it and Postgres refuses to store it
+INVISIBLE = dict.fromkeys(map(ord, "\x00\u200b\u200c\u200d\ufeff\u00ad"))
 # Headers and footers are short; a longer line is content even if it repeats
 MAX_HEADER_CHARS = 80
 

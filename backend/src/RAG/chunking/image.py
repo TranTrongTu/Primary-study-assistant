@@ -49,7 +49,7 @@ class ImageExtractor(DocumentExtractor):
         file: UploadFile,
         document: Document,
         subject_type_overwrite: bool,
-    ) -> DocumentAnalysis:
+    ) -> DocumentAnalysis | None:
         # Reads the image using the model
         image_description = clean_text(await GlobalAPI.caption_image(file))
 

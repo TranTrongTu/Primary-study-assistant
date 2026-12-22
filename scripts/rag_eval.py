@@ -334,13 +334,13 @@ async def run(use_cache: bool, rewrite: bool = False) -> dict:
         from backend.src.RAG.augmentation.prompts_formatting.base_prompts import (
             PROMPT_REWRITE_BASE_PROMPT,
         )
-        from backend.src.RAG.retrieval.prompt_rewrite import rewrite_prompt
+        from backend.src.RAG.retrieval.prompt_rewrite import rewrite_or_fail
 
         version = hashlib.sha256(
             f"{settings.MODEL_IN_USE_REWRITE_PROMPT}\n{PROMPT_REWRITE_BASE_PROMPT}".encode()
         ).hexdigest()
         searched = await rewrite_with_cache(
-            searched, lambda text: rewrite_prompt(text, ""), version
+            searched, lambda text: rewrite_or_fail(text, ""), version
         )
 
     chunk_vectors = await embed_with_cache(
