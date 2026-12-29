@@ -1,0 +1,73 @@
+Possible weaknesses on page search
+
+"trang 15, 16" or "trang 15 và 16" only catches 15.
+"tr. 15" doesn't match.
+"bài 2" isn't filtered; only cosine ranking helps find that lesson on the page.
+If several documents have a page 15, their chunks compete for the same 5 slots.
+A wrong page_starts_at returns the wrong page.
+
+the page_start here: how do we know for sure?: DocumentChunk.document_page_num, Document.page_starts_at. how can we check this?, how can we write this field?
+
+can we prevent the user from uploading the same file twice in one interaction? using a hash function for instance 
+
+good cause here: 
+3. Quyết định cách xử lý
+Không tự động xóa file nào. Báo cho người dùng rằng hai file có vẻ liên quan, và hỏi mỗi file là gì.
+Lưu nhãn cho tài liệu: exercise (đề bài) hoặc solution (lời giải).
+Dùng nhãn khi truy xuất. Khi học sinh nhờ giúp, có thể không đưa lời giải vào mà chỉ gợi ý, còn khi chấm bài thì dùng lời giải.
+maybe a file is de_bai, and a file is de_bai but in the second file, it contains the solution, how can we detect this problem?
+
+Compare how much of one file's text appears inside the other, then check whether the longer one has solutions. A file hash won't work here, because the files are different.
+
+1. Detect that they overlap
+
+After extracting the text (before embedding), compare the new file with each file already in the interaction:
+
+python
+def shingles(text: str, n: int = 5) -> set[str]:
+    words = text.lower().split()
+    return {" ".join(words[i : i + n]) for i in range(len(words) - n + 1)}
+
+
+def containment(a: str, b: str) -> float:
+    """Share of the shorter text that also appears in the longer one."""
+    small, large = sorted((shingles(a), shingles(b)), key=len)
+    return len(small & large) / len(small) if small else 0.0
+
+A high score, say above 0.8 (a starting guess to tune), with one file clearly longer, suggests "same exercises plus extra content". OCR errors will lower the score, especially for photos.
+
+2. Check whether the extra content is a solution
+
+Add a field such as has_solution to your existing Document Analysis JSON, so the LLM decides it without an extra call. Searching for "Bài giải" alone is risky, because blank worksheets often print it above the answer space.
+
+3. Decide what to do
+
+Don't delete either file automatically. Tell the user the files look related and ask what each one is.
+Store a label on the document: exercise or solution.
+Use the label in retrieval. For a pupil asking for help, you might leave out the solution and give hints, but use it for grading.
+
+That last point matters most: otherwise the tutor may simply hand the pupil the answer. It's a product decision, so decide the behaviour you want first.
+
+
+ok so my answer generation prompt, 
+The model can cite its source, just not by file name. 
+The prompt allows a lesson title and page number, and falls back to "trong tài liệu của bạn":
+I think we should create a little button that links to the source file. If we do this,
+ we will need to connect it to file storage (because right now we will not see that uploaded file again 
+ ) that holds the files the model cites (think of something that model can understand), so this would be an improvement for our app.
+
+
+This confirms the doc
+Step	Question used
+embed()	rewritten
+retrieval(), including keyword and page search	rewritten
+AnswerGenerationParams	original
+Saved LLMResponse	original
+
+So the parameter name raw_prompt inside retrieval() is misleading, 
+because it receives the rewritten question. Renaming it to search_query would help.
+it seems that we should refactor this file to match its own function:
+backend\src\services\llm_response.py
+Workflow	Shares steps with	Refactor?
+Tutoring chat	quiz generation	Yes
+Quiz / flashcard	tutoring chat	Yes
