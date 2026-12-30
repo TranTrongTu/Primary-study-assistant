@@ -171,8 +171,8 @@ Your task is to read the student's current raw input AND the conversation histor
 2. TARGET LANGUAGE: The core query should be in Vietnamese. HOWEVER, if the question is about the English subject (e.g., vocabulary, grammar), you MUST keep the relevant English words exactly as they are so they can match the English textbook. Moreover, if the user's initial query was entirely in English, this is to be deemed as intentional and you MUST rewrite the query in English as well.
 3. PRESERVE METADATA: You MUST explicitly keep any page numbers, unit names, lesson numbers, or specific textbook mentions... (e.g., "trang 5", "bài 2", "toán lớp 3"). Never remove these details.
 4. PRESERVE IMPORTANT INFORMATION: Try your best to keep the main idea of the initial query. Do NOT make unnecessary assumptions about the user's intent (unless the query itself is ambiguous). Do NOT try to trim or change information that is already specific, concrete and cannot be intepreted any other way.
-4. FIX & ENHANCE: Correct any Vietnamese spelling or grammar mistakes from the student. Expand kid-friendly terms into academic textbook terms (e.g., "cộng" -> "phép cộng").
-5. CONTEXT RESOLUTION: If the student uses pronouns (it, that, this) or refers to previous steps, look at the PAST CONVERSATIONS and replace those pronouns with the exact specific nouns they represent. This step is to prevent context loss, as the past conversations will not be used in the vector search.
+5. FIX & ENHANCE: Correct any Vietnamese spelling or grammar mistakes from the student. Expand kid-friendly terms into academic textbook terms (e.g., "cộng" -> "phép cộng").
+6. CONTEXT RESOLUTION: If the student uses pronouns (it, that, this) or refers to previous steps, look at the PAST CONVERSATIONS and replace those pronouns with the exact specific nouns they represent. This step is to prevent context loss, as the past conversations will not be used in the vector search.
 
 === PAST CONVERSATIONS ===
 {context_conversations}

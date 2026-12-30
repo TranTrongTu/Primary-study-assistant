@@ -77,6 +77,8 @@ flowchart TD
 | Database | PostgreSQL 16 with `pgvector` and `pg_trgm` (Neon) |
 | AI | Gemini (answers, vision), Cloudflare Workers AI (embeddings) |
 
+**AI pipeline deep-dive:** [docs/ai-pipeline/README.md](docs/ai-pipeline/README.md) — multimodal ingestion & OCR, hybrid RAG & stitching, prompt architecture & safety, structured post-processing, evaluation benchmarks, LLMOps reliability, and backend/data-model architecture.
+
 ## Engineering
 
 - **CI** on every pull request: lint, backend tests with a 70% coverage floor, frontend tests and build, production Docker image build and start, CodeQL.
