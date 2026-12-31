@@ -1,0 +1,6 @@
+Four variants were scored (word similarity, unaccent, both, and the strict form of both). The last two gave the same hybrid result; the strict form was kept because it aligns matches to word boundaries, which suits Vietnamese, where every syllable is separated by a space.
+
+Four variants were tried, but their individual scores aren't shown. 
+So this section alone can't tell you how much unaccent() or word similarity each contributed.
+The gain may be optimistic, since the variant was chosen using the same 32 questions.
+
