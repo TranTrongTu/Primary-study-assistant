@@ -1,0 +1,20 @@
+For open-ended exercises, broadly yes: the app uses lesson chunks when creating the questions,
+ then retrieves relevant chunks again when the student submits answers for grading. 
+ It doesn’t necessarily send the exact same chunk both times; it retrieves context for the submitted questions again.
+
+should be change like this: 
+I wouldn’t call it automatically wasteful, but it may be redundant if the same lesson evidence used to create each question is already available.
+
+One clarification: during grading, the code retrieves using the question text, not the child’s submitted answer. So a wrong answer shouldn’t send retrieval off-topic; retrieval still searches for material relevant to the question.
+
+The trade-off is:
+- Retrieve again: uses another embedding/retrieval pass, but can find relevant material for grading each question.
+- Reuse saved evidence from creation: avoids that extra pass and keeps grading grounded in the source used to create the question. 
+This seems reasonable if the app can reliably retain the relevant chunks with the exercise.
+So your quota concern makes sense. I’d first check whether the creation-time chunks are already stored or can be referenced. 
+If they aren’t, reusing the evidence for each question is a possible efficiency improvement; 
+if they are, retrieving again may be unnecessary work
+
+
+in mcq, we ask LLM twice, it is wasteful because in the first time, we can make the model to give explanation for each ans, if children choose one of them, we just render why it is true or false, one time is better 
+$!CANCEL!$ i dont see it, check it more for me 
