@@ -84,14 +84,15 @@
 .mascot-on-gate {
   position: absolute;
   left: 50%;
-  /* Anchored to the form panel (top: 22%) instead of a separate percentage: the mascot has a
-     fixed pixel size while the scene scales, so two percentages drifted apart and the mascot
-     covered the "Dolphin" title on some screens. The mascot now always overlaps the panel
-     by the same 48px (170px tall mascot). */
-  top: calc(22% - 122px);
+  width: 96px;
+  height: 96px;
+  /* Anchored directly to the form panel (top: 22%) with a single source of truth for size
+     and offset (no extra negative top inside .mascot-wrap). The puppy sits between the
+     curved "DOLPHIN" arch sign and the "✦ Dolphin ✦" card header across screen sizes. */
+  top: calc(22% - 54px);
   transform: translateX(-50%);
   z-index: 60;
-  filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.38));
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.38));
   transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -252,7 +253,7 @@
 
 /* 3. KHỐI CHỨA NỘI DUNG (Giữ nguyên form không méo) */
 .form-panel-content {
-  /* Top padding leaves room for the 48px the mascot overlaps the panel */
+  /* Cap (16px) + top padding leaves room for the ~39px the 96px mascot overlaps the panel */
   padding: 38px 28px 2px;
   width: 100%;
 }
@@ -405,8 +406,10 @@
     width: min(100%, calc((100dvh - 5rem) * 1.25));
   }
   .mascot-on-gate {
-    top: -1%;
-    transform: translateX(-50%) scale(0.85);
+    width: 84px;
+    height: 84px;
+    top: calc(40% - 46px);
+    transform: translateX(-50%);
   }
   .form-panel {
     top: 40%;
