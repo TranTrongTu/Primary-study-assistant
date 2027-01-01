@@ -32,7 +32,7 @@ export const DolphinMascot = ({ focusField, isPasswordVisible, customAnim }) => 
 
   return (
     <div className={`mascot-wrap ${modeClass}`} id="mascotWrap">
-      <svg id="dogSvg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" width="170" height="170" overflow="visible">
+      <svg id="dogSvg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" overflow="visible">
         
         {/* ĐUÔI */}
         <g className="dog-tail">
